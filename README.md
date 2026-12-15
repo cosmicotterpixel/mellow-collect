@@ -1,6 +1,6 @@
 # Mellow Collect
 
-Ett litet samlarspel gjort för familjen. Samla Mellows av olika sällsynthet (Juni ritar dem!), köp dem i butiken
+Ett litet samlarspel gjort för familjen. All text i spelet är på engelska (flikar: Shop, Shelf, Collection, Upgrades; valutan heter *coins*); den här README:n är på svenska. Samla Mellows av olika sällsynthet (Juni ritar dem!), köp dem i butiken
 för spelpengar och ställ upp dem på hyllan. Pengar tickar in sakta så länge spelet är igång.
 
 Skrivet i Python med [pygame-ce](https://pyga.me/), precis som Dogland.
@@ -59,11 +59,11 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 
 ## Så spelar man
 
-- **Butik**: alla Mellows finns att köpa. Priset beror på sällsynheten. Man kan köpa flera av samma.
-- **Hylla**: dra en Mellow från rutan längst ner upp på hyllan. Dra mellan platserna för att flytta eller byta plats.
+- **Butik (Shop)**: alla Mellows finns att köpa. Priset beror på sällsynheten. Man kan köpa flera av samma.
+- **Hylla (Shelf)**: dra en Mellow från rutan längst ner upp på hyllan. Dra mellan platserna för att flytta eller byta plats.
   Högerklick på en Mellow (eller släpp den utanför hyllan) lägger tillbaka den i samlingen.
-- **Samling**: visar vilka Mellows du har (och mörka skuggor för dem du saknar). Under varje Mellow du äger finns en **Sälj**-knapp: du får frågan "Sälja …?" och måste svara *Ja, sälj!* (eller *Nej, behåll*, eller `Esc`). Ett exemplar säljs åt gången, och står den på hyllan försvinner den därifrån. Man får halva köppriset (ändra `SELL_FRACTION` i `config.py`).
-- **Uppgradera**: köp en större hylla (fler platser) och ett större inventory (hur många Mellows du kan äga) med spelpengar.
+- **Samling (Collection)**: visar vilka Mellows du har (och mörka skuggor för dem du saknar). Under varje Mellow du äger finns en **Sälj**-knapp: du får frågan "Sälja …?" och måste svara *Ja, sälj!* (eller *Nej, behåll*, eller `Esc`). Ett exemplar säljs åt gången, och står den på hyllan försvinner den därifrån. Man får halva köppriset (ändra `SELL_FRACTION` i `config.py`).
+- **Uppgradera (Upgrades)**: köp en större hylla (fler platser) och ett större inventory (hur många Mellows du kan äga) med spelpengar.
   Du börjar med en hylla på 8 platser och plats för 12 Mellows. När inventory är fullt går det inte att köpa fler.
   Har du fler än gränsen (t.ex. i en äldre sparfil) försvinner inget – du kan bara inte köpa fler förrän du uppgraderat eller sålt.
 
@@ -97,6 +97,18 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 | `M` | Ljud av/på |
 | `F11` | Helskärm |
 | `Esc` | Stänger spelet (sparar först). Är en fråga öppen stänger Esc bara den. |
+
+### Hemliga Mellows (unlocks)
+
+- Hemliga Mellows går inte att köpa från början. De låses upp när du har uppgraderat hyllan till **största nivån (28 platser)** och **alla platser är fyllda**.
+- Då kommer ett glatt firande (konfetti, fanfar) och Mellown **läggs direkt i din samling**. Den blir också köpbar i butiken efteråt, så den kan köpas igen om man säljer den.
+- Nästa hemliga Mellow låses upp nästa gång hyllan blir full igen (ta ner en och fyll på igen). Låsta hemliga Mellows syns i Collection som skuggor med texten "Unlock: fill the biggest shelf".
+- Varje hemlig Mellow har också en sällsynthet (och ger pengar efter den).
+
+**Lägga till en hemlig Mellow:** lägg bilden i `assets/mellows/secret/<sällsynthet>/`, till exempel `assets/mellows/secret/legendary/stjarna.png`
+(mapparna `rare/`, `epic/`, `legendary/` osv. finns; bilder direkt i `secret/` räknas som rare).
+Ordningen de låses upp i styrs av filnamnet (a→ö). Vill du bestämma ordningen: `01_stjarna.png`, `02_måne.png` (siffrorna syns inte i namnet).
+Tills Juni har ritat egna visas tydligt märkta *SECRET PLACEHOLDER*-bilder. Ligger det bilder i `secret/` används bara de.
 
 ## Lägga till en ny Mellow-bild
 

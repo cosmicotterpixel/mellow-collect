@@ -1,4 +1,7 @@
 """Mellow Collect – spelet: butik, hylla och samling."""
+import math
+import random
+
 import pygame
 
 import save
@@ -14,14 +17,18 @@ WOOD = (196, 150, 108)
 WOOD_DARK = (150, 106, 70)
 GREEN = (110, 190, 130)
 GREY = (200, 195, 205)
-TABS = ["Butik", "Hylla", "Samling", "Uppgradera"]
+TABS = ["Shop", "Shelf", "Collection", "Upgrades"]
 MAX_ROWS = max(r for r, _, _ in SHELF_LEVELS)
 MAX_COLS = max(c for _, c, _ in SHELF_LEVELS)
 TOP = 70
 
 
-def kr(n):
-    return f"{int(n):,}".replace(",", " ") + " kr"
+def num(n):
+    return f"{int(n):,}"
+
+
+def coins(n):
+    return f"{num(n)} coin" + ("" if int(n) == 1 else "s")
 
 
 class Game:
@@ -37,6 +44,8 @@ class Game:
         self.tab = 0
         self.scroll = [0.0, 0.0, 0.0, 0.0]          # butik, (hylla-fack), samling
         self.tray_scroll = 0.0
+        self.celebrations = []                 # väntande upplåsningar: {"m", "t"}
+        self.confetti = []
         self.confirm = None                    # Mellow som man håller på att sälja
         self.drag = None                       # {"id", "from": ("tray",) | ("slot", r, c)}
         self.mouse = (0, 0)
@@ -57,6 +66,8 @@ class Game:
         for r, row in enumerate(data.get("shelf", [])[:MAX_ROWS]):
             for c, mid in enumerate(row[:MAX_COLS]):
                 self.shelf[r][c] = migrate_id(mid) if isinstance(mid, str) else None
+        self.unlocked = {k for k in data.get("unlocked", []) if isinstance(k, str)}
+        self.shelf_claimed = bool(data.get("shelf_claimed", False))   # hyllan är full och har redan gett sin hemliga Mellow
         self.shelf_level = self._clamp(data.get("shelf_level", 0), SHELF_LEVELS)
         self.inv_level = self._clamp(data.get("inv_level", 0), INVENTORY_LEVELS)
         for r, row in enumerate(self.shelf):          # gammal sparfil: hyllan växer så att inget hamnar utanför
@@ -101,24 +112,67 @@ class Game:
         price = levels[lvl + 1][-1]
         if self.money < price:
             self.audio.play("no")
-            self.say(f"Det saknas {kr(price - self.money)}")
+            self.say(f"You need {coins(price - self.money)} more")
             return
         self.money -= price
         if what == "shelf":
             self.shelf_level += 1
-            self.say(f"Större hylla! Nu {self.rows() * self.cols()} platser")
+            self.say(f"Bigger shelf! Now {self.rows() * self.cols()} slots")
         else:
             self.inv_level += 1
-            self.say(f"Större inventory! Nu plats för {self.capacity()} Mellows")
+            self.say(f"Bigger inventory! Room for {self.capacity()} Mellows")
         self.audio.play("rare")
         self.save()
+
+    def shop_items(self):
+        """Allt som går att köpa: vanliga Mellows och de hemliga som är upplåsta."""
+        return [m for m in self.catalog if not m.secret or m.id in self.unlocked]
+
+    def shelf_full(self):
+        return all(self.shelf[r][c] in self.by_id for r in range(self.rows()) for c in range(self.cols()))
+
+    def check_unlock(self):
+        """Största hyllan helt fylld -> nästa hemliga Mellow låses upp och ges till spelaren.
+        Tar man ner något och fyller igen låses nästa upp (så länge det finns fler)."""
+        if self.shelf_level < len(SHELF_LEVELS) - 1 or not self.shelf_full():
+            if self.shelf_claimed:
+                self.shelf_claimed = False
+                self.save()
+            return
+        if self.shelf_claimed:
+            return
+        nxt = next((m for m in self.catalog if m.secret and m.id not in self.unlocked), None)
+        if nxt is None:
+            return
+        self.shelf_claimed = True
+        self.unlocked.add(nxt.id)
+        self.owned[nxt.id] = self.owned.get(nxt.id, 0) + 1
+        self.celebrations.append({"m": nxt, "t": 0.0})
+        if len(self.celebrations) == 1:
+            self._start_confetti()
+            self.audio.play("unlock")
+        self.save()
+
+    def _start_confetti(self):
+        rnd = random.Random(7)
+        cols = [(240, 185, 60), (230, 110, 175), (110, 170, 225), (150, 200, 110), (160, 120, 215)]
+        self.confetti = [(rnd.uniform(0, WIDTH), rnd.uniform(60, 260), rnd.choice(cols), rnd.uniform(6, 14), rnd.uniform(0, HEIGHT),
+                          rnd.uniform(-1, 1)) for _ in range(90)]
+
+    def dismiss_celebration(self):
+        if self.celebrations and self.celebrations[0]["t"] > 0.7:
+            self.celebrations.pop(0)
+            if self.celebrations:
+                self._start_confetti()
+                self.audio.play("unlock")
 
     def placed(self, mid):
         return sum(row.count(mid) for row in self.shelf)
 
     def save(self):
         save.write({"money": self.money, "owned": self.owned, "shelf": self.shelf,
-                    "shelf_level": self.shelf_level, "inv_level": self.inv_level})
+                    "shelf_level": self.shelf_level, "inv_level": self.inv_level,
+                    "unlocked": sorted(self.unlocked), "shelf_claimed": self.shelf_claimed})
 
     def say(self, text):
         self.flash = (text, 3.0)
@@ -126,16 +180,16 @@ class Game:
     def buy(self, m):
         if self.total_owned() >= self.capacity():
             self.audio.play("no")
-            self.say("Inventory fullt! Köp ett större under Uppgradera")
+            self.say("Inventory full! Buy a bigger one under Upgrades")
         elif self.money >= m.price:
             self.money -= m.price
             self.owned[m.id] = self.owned.get(m.id, 0) + 1
             self.audio.play("rare" if RARITY[m.rarity]["order"] >= 3 else "buy")
-            self.say(f"Du köpte {m.name}!")
+            self.say(f"You bought {m.name}!")
             self.save()
         else:
             self.audio.play("no")
-            self.say(f"Det saknas {kr(m.price - self.money)} för {m.name}")
+            self.say(f"You need {coins(m.price - self.money)} more for {m.name}")
 
     def income(self):
         """Kronor per sekund: grundinkomst + vad varje ägd Mellow ger."""
@@ -151,7 +205,7 @@ class Game:
         self._fix_shelf()
         self.money += m.sell_price
         self.audio.play("coin")
-        self.say(f"Du sålde {m.name} för {kr(m.sell_price)}")
+        self.say(f"You sold {m.name} for {coins(m.sell_price)}")
         self.save()
 
     def ask_sell(self, m):
@@ -200,6 +254,10 @@ class Game:
     def handle_event(self, e):
         if e.type == pygame.QUIT:
             self.running = False
+        elif self.celebrations and e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+            self.dismiss_celebration()
+        elif self.celebrations and e.type in (pygame.MOUSEBUTTONUP, pygame.MOUSEWHEEL):
+            pass
         elif e.type == pygame.KEYDOWN and self.confirm:
             if e.key == pygame.K_ESCAPE:
                 self.answer_sell(False)
@@ -211,7 +269,7 @@ class Game:
                 self.tab = e.key - pygame.K_1
                 self.drag = None
             elif e.key == pygame.K_m:
-                self.say("Ljud av" if self.audio.toggle_mute() else "Ljud på")
+                self.say("Sound off" if self.audio.toggle_mute() else "Sound on")
             elif e.key == pygame.K_F11:
                 pygame.display.toggle_fullscreen()
         elif e.type == pygame.MOUSEMOTION:
@@ -293,6 +351,10 @@ class Game:
             self.pay_timer -= INCOME_INTERVAL
             self.money += self.income()
         self.clock_t += dt
+        if self.celebrations:
+            self.celebrations[0]["t"] += dt
+        else:
+            self.check_unlock()
         t, left = self.flash
         self.flash = (t, max(0.0, left - dt))
         self.save_timer += dt
@@ -313,13 +375,22 @@ class Game:
         self.screen.blit(img, r)
         return r
 
-    def button(self, rect, label, cb, enabled=True, color=GREEN, font=None):
+    def button(self, rect, label, cb, enabled=True, color=GREEN, font=None, coin=False):
         hot = enabled and rect.collidepoint(self.mouse)
         col = color if enabled else GREY
         if hot:
             col = tuple(min(255, c + 25) for c in col)
         pygame.draw.rect(self.screen, col, rect, border_radius=10)
-        self.text(label, font or self.f, (255, 255, 255) if enabled else (130, 125, 140), rect.center, center=True)
+        fnt = font or self.f
+        ink = (255, 255, 255) if enabled else (130, 125, 140)
+        if coin:                                     # liten mynt-ikon före siffran
+            img = fnt.render(label, True, ink)
+            x = rect.centerx - (img.get_width() + 24) // 2
+            pygame.draw.circle(self.screen, (240, 185, 60) if enabled else (170, 165, 175), (x + 9, rect.centery), 9)
+            pygame.draw.circle(self.screen, (255, 215, 110) if enabled else (190, 185, 195), (x + 9, rect.centery), 5)
+            self.screen.blit(img, img.get_rect(midleft=(x + 24, rect.centery)))
+        else:
+            self.text(label, fnt, ink, rect.center, center=True)
         if cb:
             self.buttons.append((rect, cb))
 
@@ -339,7 +410,9 @@ class Game:
         self.draw_top()
         if self.confirm:
             self.draw_confirm()
-        if self.drag:
+        if self.celebrations:
+            self.draw_celebration()
+        elif self.drag:
             m = self.by_id[self.drag["id"]]
             sp = m.sprite(110)
             s.blit(sp, sp.get_rect(center=self.mouse))
@@ -364,8 +437,8 @@ class Game:
             self.text(name, self.f, (255, 255, 255) if on else INK, r.center, center=True)
         pygame.draw.circle(s, (240, 185, 60), (WIDTH - 250, 28), 14)
         pygame.draw.circle(s, (255, 215, 110), (WIDTH - 250, 28), 9)
-        self.text(kr(self.money), self.f_big, INK, (WIDTH - 226, 14))
-        inc = f"+{self.income():.1f} kr / {INCOME_INTERVAL:g} s".replace(".0 ", " ")
+        self.text(num(self.money), self.f_big, INK, (WIDTH - 226, 14))
+        inc = f"+{self.income():.1f} coins / {INCOME_INTERVAL:g} s".replace(".0 ", " ")
         full = self.total_owned() >= self.capacity()
         self.text(f"{inc}   {self.total_owned()}/{self.capacity()} Mellows", self.f_small,
                   (200, 90, 90) if full else SOFT, (WIDTH - 226, 46))
@@ -379,13 +452,14 @@ class Game:
     def draw_shop(self):
         s = self.screen
         area = pygame.Rect(0, TOP + 4, WIDTH, HEIGHT - TOP - 4)
-        cw, ch, gap, cols = 184, 250, 14, 5
-        rows = (len(self.catalog) + cols - 1) // cols
+        cw, ch, gap, cols = 184, 276, 14, 5
+        items = self.shop_items()
+        rows = (len(items) + cols - 1) // cols
         total = rows * (ch + gap) + 20
         self.scroll[0] = min(self.scroll[0], max(0, total - area.h))
         x0 = (WIDTH - (cols * cw + (cols - 1) * gap)) // 2
         s.set_clip(area)
-        for i, m in enumerate(self.catalog):
+        for i, m in enumerate(items):
             r, c = divmod(i, cols)
             rect = pygame.Rect(x0 + c * (cw + gap), area.y + 12 + r * (ch + gap) - self.scroll[0], cw, ch)
             if rect.bottom < area.y or rect.y > area.bottom:
@@ -394,21 +468,22 @@ class Game:
             sp = m.sprite(120)
             s.blit(sp, sp.get_rect(center=(rect.centerx, rect.y + 76)))
             self.text(m.name, self.f, INK, (rect.centerx, rect.y + 150), center=True)
-            self.text(f'{RARITY[m.rarity]["name"]}  +{m.income} kr / {INCOME_INTERVAL:g} s', self.f_small, m.color, (rect.centerx, rect.y + 170), center=True)
+            self.text(RARITY[m.rarity]["name"], self.f_small, m.color, (rect.centerx, rect.y + 170), center=True)
             n = self.owned.get(m.id, 0)
-            self.text(f"Har: {n}" if n else "Ny!", self.f_small, SOFT, (rect.centerx, rect.y + 188), center=True)
+            self.text(f"Owned: {n}" if n else "New!", self.f_small, INK, (rect.centerx, rect.y + 188), center=True)
+            self.text(f"+{coins(m.income)} / {INCOME_INTERVAL:g} s", self.f_small, SOFT, (rect.centerx, rect.y + 206), center=True)
             ok = self.money >= m.price and self.total_owned() < self.capacity()
             br = pygame.Rect(rect.x + 14, rect.bottom - 48, rect.w - 28, 36)
             if br.bottom > area.y and br.y < area.bottom and area.collidepoint(br.center):
-                self.button(br, f"Köp  {kr(m.price)}", (lambda m=m: self.buy(m)), ok)
+                self.button(br, f"Buy {num(m.price)}", (lambda m=m: self.buy(m)), ok, coin=True)
             else:
-                self.button(br, f"Köp  {kr(m.price)}", None, ok)
+                self.button(br, f"Buy {num(m.price)}", None, ok, coin=True)
         s.set_clip(None)
         if self.total_owned() >= self.capacity():
-            self.text(f"Inventory fullt ({self.total_owned()}/{self.capacity()}) – köp ett större under Uppgradera",
+            self.text(f"Inventory full ({self.total_owned()}/{self.capacity()}) – buy a bigger one under Upgrades",
                       self.f_small, (200, 90, 90), (WIDTH // 2, HEIGHT - 84), center=True)
-        if self.catalog and self.catalog[0].placeholder:
-            self.text("Platshållare – lägg Junis bilder i assets/mellows/ (se README)", self.f_small, (200, 90, 90),
+        if items and items[0].placeholder:
+            self.text("Placeholder pictures – put the real drawings in assets/mellows/ (see README)", self.f_small, (200, 90, 90),
                       (WIDTH // 2, HEIGHT - 60), center=True)
 
     def draw_shelf(self):
@@ -443,7 +518,7 @@ class Game:
                 if m.id == self.drag["id"]:
                     del items[i]
                     break
-        self.text("Din samling – dra Mellows upp på hyllan (högerklick tar ner)", self.f_small, SOFT, (tr.x + 14, tr.y + 8))
+        self.text("Your collection – drag Mellows onto the shelf (right-click takes one down)", self.f_small, SOFT, (tr.x + 14, tr.y + 8))
         iw = 110
         total = len(items) * iw
         self.tray_scroll = min(self.tray_scroll, max(0, total - tr.w + 20))
@@ -460,9 +535,9 @@ class Game:
                 tip = (m, self.mouse)
         s.set_clip(None)
         if not items and not any(any(row) for row in self.shelf):
-            self.text("Du har inga Mellows än – köp några i butiken!", self.f, SOFT, tr.center, center=True)
+            self.text("You have no Mellows yet – buy some in the shop!", self.f, SOFT, tr.center, center=True)
         elif not items:
-            self.text("Alla dina Mellows står på hyllan.", self.f_small, SOFT, tr.center, center=True)
+            self.text("All your Mellows are on the shelf.", self.f_small, SOFT, tr.center, center=True)
         if tip:
             m, pos = tip
             img = self.f_small.render(f"{m.name} ({RARITY[m.rarity]['name']})", True, (255, 255, 255))
@@ -473,7 +548,7 @@ class Game:
     def draw_collection(self):
         s = self.screen
         have = sum(1 for m in self.catalog if self.owned.get(m.id, 0) > 0)
-        self.text(f"Samlat {have} av {len(self.catalog)} Mellows", self.f_big, INK, (30, TOP + 12))
+        self.text(f"Collected {have} of {len(self.catalog)} Mellows", self.f_big, INK, (30, TOP + 12))
         x = 30
         for k, info in RARITY.items():
             tot = [m for m in self.catalog if m.rarity == k]
@@ -497,20 +572,24 @@ class Game:
                 continue
             n = self.owned.get(m.id, 0)
             pygame.draw.rect(s, PANEL if n else (240, 232, 236), rect, border_radius=12)
-            pygame.draw.rect(s, m.color if n else (215, 205, 215), rect, 3, border_radius=12)
+            pygame.draw.rect(s, m.color if n else ((190, 160, 220) if m.secret else (215, 205, 215)), rect, 3, border_radius=12)
             if n:
                 sp = m.sprite(84)
                 s.blit(sp, sp.get_rect(center=(rect.centerx, rect.y + 56)))
                 self.text(m.name, self.f_small, INK, (rect.centerx, rect.y + 108), center=True)
                 self.text(f"x{n}  {RARITY[m.rarity]['name']}", self.f_small, m.color, (rect.centerx, rect.y + 128), center=True)
                 br = pygame.Rect(rect.x + 10, rect.bottom - 34, rect.w - 20, 26)
-                self.button(br, f"Sälj +{kr(m.sell_price)}", (lambda m=m: self.ask_sell(m)) if area.collidepoint(br.center) else None,
-                            True, (225, 140, 120), self.f_small)
+                self.button(br, f"Sell +{num(m.sell_price)}", (lambda m=m: self.ask_sell(m)) if area.collidepoint(br.center) else None,
+                            True, (225, 140, 120), self.f_small, coin=True)
             else:
                 sp = m.silhouette(84)
                 s.blit(sp, sp.get_rect(center=(rect.centerx, rect.y + 56)))
-                self.text("???", self.f_small, SOFT, (rect.centerx, rect.y + 108), center=True)
-                self.text(RARITY[m.rarity]["name"], self.f_small, (190, 180, 195), (rect.centerx, rect.y + 128), center=True)
+                if m.secret:
+                    for j, line in enumerate(("Unlock:", "fill the", "biggest shelf")):
+                        self.text(line, self.f_small, (150, 110, 190), (rect.centerx, rect.y + 108 + 20 * j), center=True)
+                else:
+                    self.text("???", self.f_small, SOFT, (rect.centerx, rect.y + 108), center=True)
+                    self.text(RARITY[m.rarity]["name"], self.f_small, (190, 180, 195), (rect.centerx, rect.y + 128), center=True)
         s.set_clip(None)
 
     def draw_confirm(self):
@@ -526,28 +605,28 @@ class Game:
         pygame.draw.rect(s, m.color, box, 5, border_radius=20)
         sp = m.sprite(100)
         s.blit(sp, sp.get_rect(center=(box.x + 100, box.y + 120)))
-        self.text(f"Sälja {m.name}?", self.f_big, INK, (box.x + 190, box.y + 40))
-        self.text(f"Du får {kr(m.sell_price)}.", self.f, INK, (box.x + 190, box.y + 90))
-        self.text(f"Inkomsten minskar med {m.income} kr / {INCOME_INTERVAL:g} s.", self.f_small, SOFT, (box.x + 190, box.y + 122))
+        self.text(f"Sell {m.name}?", self.f_big, INK, (box.x + 190, box.y + 40))
+        self.text(f"You get {coins(m.sell_price)}.", self.f, INK, (box.x + 190, box.y + 90))
+        self.text(f"Income drops by {coins(m.income)} / {INCOME_INTERVAL:g} s.", self.f_small, SOFT, (box.x + 190, box.y + 122))
         if self.owned.get(m.id, 0) <= self.placed(m.id):
-            self.text("Den försvinner från hyllan.", self.f_small, SOFT, (box.x + 190, box.y + 146))
-        self.button(pygame.Rect(box.x + 40, box.bottom - 80, 230, 52), "Ja, sälj!", lambda: self.answer_sell(True),
+            self.text("It will leave the shelf.", self.f_small, SOFT, (box.x + 190, box.y + 146))
+        self.button(pygame.Rect(box.x + 40, box.bottom - 80, 230, 52), "Yes, sell!", lambda: self.answer_sell(True),
                     True, (225, 140, 120))
-        self.button(pygame.Rect(box.right - 270, box.bottom - 80, 230, 52), "Nej, behåll", lambda: self.answer_sell(False))
+        self.button(pygame.Rect(box.right - 270, box.bottom - 80, 230, 52), "No, keep it", lambda: self.answer_sell(False))
 
     def draw_upgrades(self):
         s = self.screen
         def desc_shelf(i):
             r, c, _ = SHELF_LEVELS[i]
-            return f"{r * c} platser ({r} hyllplan x {c})"
+            return f"{r * c} slots ({r} shelves x {c})"
 
         def desc_inv(i):
-            return f"plats för {INVENTORY_LEVELS[i][0]} Mellows"
+            return f"room for {INVENTORY_LEVELS[i][0]} Mellows"
 
-        panels = [("Större hylla", "shelf", SHELF_LEVELS, self.shelf_level, desc_shelf,
-                   "Fler platser att ställa upp dina Mellows på."),
-                  ("Större inventory", "inv", INVENTORY_LEVELS, self.inv_level, desc_inv,
-                   f"Hur många Mellows du kan äga. Nu: {self.total_owned()}/{self.capacity()}.")]
+        panels = [("Bigger shelf", "shelf", SHELF_LEVELS, self.shelf_level, desc_shelf,
+                   "More room to show off your Mellows."),
+                  ("Bigger inventory", "inv", INVENTORY_LEVELS, self.inv_level, desc_inv,
+                   f"How many Mellows you can own. Now: {self.total_owned()}/{self.capacity()}.")]
         for n, (title, key, levels, lvl, desc, sub) in enumerate(panels):
             box = pygame.Rect(30 + n * 490, TOP + 20, 464, 560)
             pygame.draw.rect(s, PANEL, box, border_radius=18)
@@ -562,15 +641,47 @@ class Game:
                 pygame.draw.rect(s, (225, 245, 228) if have else (248, 240, 244), row, border_radius=10)
                 if i == lvl:
                     pygame.draw.rect(s, GREEN, row, 3, border_radius=10)
-                self.text(f"Nivå {i + 1}: {desc(i)}", self.f_small, INK, (row.x + 14, row.y + 14))
-                label = "klar" if have else kr(price)
+                self.text(f"Level {i + 1}: {desc(i)}", self.f_small, INK, (row.x + 14, row.y + 14))
+                label = "done" if have else coins(price)
                 self.text(label, self.f_small, GREEN if have else (200, 130, 40), (row.right - 14, row.y + 14), right=True)
                 y += 54
             if lvl >= len(levels) - 1:
-                self.text("Största nivån – grattis!", self.f, GREEN, (box.centerx, box.bottom - 60), center=True)
+                self.text("Max level reached!", self.f, GREEN, (box.centerx, box.bottom - 60), center=True)
             else:
                 price = levels[lvl + 1][-1]
-                self.text(f"Nästa: {desc(lvl + 1)}", self.f, INK, (box.centerx, box.bottom - 110), center=True)
-                self.button(pygame.Rect(box.x + 60, box.bottom - 84, box.w - 120, 54), f"Köp för {kr(price)}",
+                self.text(f"Next: {desc(lvl + 1)}", self.f, INK, (box.centerx, box.bottom - 110), center=True)
+                self.button(pygame.Rect(box.x + 60, box.bottom - 84, box.w - 120, 54), f"Buy for {num(price)}",
                             (lambda k=key: self.upgrade("shelf" if k == "shelf" else "inv")), self.money >= price,
-                            (235, 130, 150))
+                            (235, 130, 150), coin=True)
+
+    def draw_celebration(self):
+        """Glad upplåsning: konfetti, Mellown poppar fram och det spelas en fanfar."""
+        s = self.screen
+        cel = self.celebrations[0]
+        m, t = cel["m"], cel["t"]
+        self.buttons = []
+        veil = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        veil.fill((60, 40, 80, min(190, int(t * 600))))
+        s.blit(veil, (0, 0))
+        for x, speed, col, size, off, sway in self.confetti:
+            y = (t * speed + off) % (HEIGHT + 40) - 20
+            px = x + math.sin(t * 3 + off) * 30 * sway
+            pygame.draw.rect(s, col, (px, y, size, size * 0.6))
+        box = pygame.Rect(0, 0, 620, 480)
+        box.center = (WIDTH // 2, HEIGHT // 2)
+        k = min(1.0, t / 0.5)                          # box poppar upp med lite studs
+        scale = 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2 if k < 1 else 1.0
+        bw, bh = int(box.w * scale), int(box.h * scale)
+        r = pygame.Rect(0, 0, max(1, bw), max(1, bh))
+        r.center = box.center
+        pygame.draw.rect(s, PANEL, r, border_radius=24)
+        pygame.draw.rect(s, m.color, r, 6, border_radius=24)
+        if k < 1:
+            return
+        self.text("Secret Mellow unlocked!", self.f_big, (225, 110, 160), (box.centerx, box.y + 46), center=True)
+        sp = pygame.transform.smoothscale(m.sprite(260), tuple(max(1, int(v * (1 + 0.04 * math.sin(t * 5)))) for v in m.sprite(260).get_size()))
+        s.blit(sp, sp.get_rect(center=(box.centerx, box.y + 215)))
+        self.text(m.name, self.f_big, INK, (box.centerx, box.y + 360), center=True)
+        self.text(f"{RARITY[m.rarity]['name']}  –  Added to your collection!", self.f_small, m.color, (box.centerx, box.y + 398), center=True)
+        if t > 0.7:
+            self.text("Click to continue", self.f_small, SOFT, (box.centerx, box.bottom - 30), center=True)

@@ -3,6 +3,7 @@
 Varje bildfil i en sällsynhetsmapp (vanlig/, ovanlig/, ...) blir automatiskt en Mellow.
 Saknas bilder helt visas tydligt märkta platshållare."""
 import os
+import re
 
 import pygame
 
@@ -31,8 +32,9 @@ BASE = 384          # största sida när bilden normaliseras
 
 
 class Mellow:
-    def __init__(self, mid, name, rarity, surface, placeholder=False):
+    def __init__(self, mid, name, rarity, surface, placeholder=False, secret=False):
         self.id, self.name, self.rarity = mid, name, rarity
+        self.secret = secret
         self.surface, self.placeholder = surface, placeholder
         self._cache = {}
 
@@ -115,11 +117,13 @@ def remove_background(img, tol=48):
 
 
 def _pretty(fname):
-    base = os.path.splitext(fname)[0].replace("_", " ").replace("-", " ").strip()
+    base = os.path.splitext(fname)[0]
+    base = re.sub(r"^\d+[_\- ]+", "", base)          # "01_stjarna" -> "stjarna" (siffror styr bara ordningen)
+    base = base.replace("_", " ").replace("-", " ").strip()
     return base[:1].upper() + base[1:] if base else fname
 
 
-def _placeholder(rarity, n):
+def _placeholder(rarity, n, secret=False):
     col = RARITY[rarity]["color"]
     s = pygame.Surface((200, 190), pygame.SRCALPHA)
     pygame.draw.ellipse(s, tuple(int(c * 0.7) for c in col), (4, 14, 192, 172))
@@ -131,37 +135,60 @@ def _placeholder(rarity, n):
     pygame.draw.circle(s, tuple(min(255, c + 40) for c in col), (45, 100), 10)
     pygame.draw.circle(s, tuple(min(255, c + 40) for c in col), (155, 100), 10)
     f = pygame.font.Font(None, 26)
-    t = f.render("PLATSHÅLLARE", True, (60, 40, 70))
-    s.blit(t, t.get_rect(center=(100, 140)))
+    for i, line in enumerate(("SECRET", "PLACEHOLDER") if secret else ("PLACEHOLDER",)):
+        t = f.render(line, True, (60, 40, 70))
+        s.blit(t, t.get_rect(center=(100, 128 + 20 * i + (0 if secret else 12))))
+    if secret:
+        pygame.draw.polygon(s, (255, 255, 255), [(100, 26), (108, 46), (130, 48), (113, 62), (119, 84), (100, 72), (81, 84), (87, 62), (70, 48), (92, 46)])
     return s
 
 
+def _read_folder(folder, rarity, out, prefix="", secret=False):
+    for fname in sorted(os.listdir(folder)):
+        fp = os.path.join(folder, fname)
+        if not (os.path.isfile(fp) and fname.lower().endswith(EXTS)) or fname.startswith("."):
+            continue
+        try:
+            surf = remove_background(pygame.image.load(fp))
+        except (pygame.error, OSError):
+            print("Kunde inte läsa bilden:", fp)
+            continue
+        out.append(Mellow(f"{prefix}{rarity}/{fname}", _pretty(fname), rarity, surf, secret=secret))
+
+
 def load_catalog(asset_dir=None):
-    """Returnerar listan med Mellows, sorterad efter sällsynhet och namn."""
+    """Returnerar listan med Mellows: vanliga sorterade efter sällsynhet och namn, därefter de hemliga
+    (assets/mellows/secret/<sällsynhet>/) i den ordning de låses upp (filnamnets ordning)."""
     asset_dir = asset_dir or ASSET_DIR
     out = []
     # undermapp = sällsynhet; bilder direkt i assets/mellows/ räknas som common
     folders = []
+    secret_dir = None
     if os.path.isdir(asset_dir):
         folders.append(("common", asset_dir))
         for entry in sorted(os.listdir(asset_dir)):
             p = os.path.join(asset_dir, entry)
-            if os.path.isdir(p) and _norm(entry) in RARITY:
+            if os.path.isdir(p) and entry.lower() == "secret":
+                secret_dir = p
+            elif os.path.isdir(p) and _norm(entry) in RARITY:
                 folders.append((_norm(entry), p))
     for rarity, folder in folders:
-        for fname in sorted(os.listdir(folder)):
-            fp = os.path.join(folder, fname)
-            if not (os.path.isfile(fp) and fname.lower().endswith(EXTS)) or fname.startswith("."):
-                continue
-            try:
-                surf = remove_background(pygame.image.load(fp))
-            except (pygame.error, OSError):
-                print("Kunde inte läsa bilden:", fp)
-                continue
-            out.append(Mellow(f"{rarity}/{fname}", _pretty(fname), rarity, surf))
+        _read_folder(folder, rarity, out)
     if not out:
         for k, *_ in RARITIES:
             for n in (1, 2):
-                out.append(Mellow(f"{k}/platshallare{n}", f"Platshållare {n}", k, _placeholder(k, n), True))
+                out.append(Mellow(f"{k}/platshallare{n}", f"Placeholder {n}", k, _placeholder(k, n), True))
     out.sort(key=lambda m: (RARITY[m.rarity]["order"], m.name.lower()))
-    return out
+    secrets = []
+    if secret_dir:                                  # secret/<sällsynhet>/bild.png; lösa bilder i secret/ räknas som rare
+        _read_folder(secret_dir, "rare", secrets, "secret/", True)
+        for entry in sorted(os.listdir(secret_dir)):
+            p = os.path.join(secret_dir, entry)
+            if os.path.isdir(p) and _norm(entry) in RARITY:
+                _read_folder(p, _norm(entry), secrets, "secret/", True)
+    if not secrets:
+        for n, k in enumerate(("epic", "epic", "legendary"), 1):
+            secrets.append(Mellow(f"secret/{k}/platshallare{n}", f"Secret placeholder {n}", k,
+                                  _placeholder(k, n, True), True, True))
+    secrets.sort(key=lambda m: os.path.basename(m.id).lower())
+    return out + secrets

@@ -29,13 +29,19 @@ def main():
     empty = os.path.join(tmp, "tom")
     os.makedirs(empty)
     ph = mellows.load_catalog(empty)
-    assert len(ph) == 10 and all(m.placeholder for m in ph)
+    assert len([m for m in ph if not m.secret]) == 10 and len([m for m in ph if m.secret]) == 3
     img = pygame.Surface((200, 200)); img.fill((255, 255, 255))
     pygame.draw.circle(img, (200, 0, 0), (100, 100), 50)
     d = os.path.join(tmp, "bilder", "epic"); os.makedirs(d)
     pygame.image.save(img, os.path.join(d, "rod_boll.png"))
     cat = mellows.load_catalog(os.path.join(tmp, "bilder"))
-    assert [(m.name, m.rarity) for m in cat] == [("Rod boll", "epic")], cat
+    assert [(m.name, m.rarity) for m in cat if not m.secret] == [("Rod boll", "epic")], cat
+    os.makedirs(os.path.join(tmp, "bilder", "secret", "legendary"))
+    pygame.image.save(img, os.path.join(tmp, "bilder", "secret", "legendary", "02_stjarna.png"))
+    pygame.image.save(img, os.path.join(tmp, "bilder", "secret", "01_lös.png"))
+    sec = [m for m in mellows.load_catalog(os.path.join(tmp, "bilder")) if m.secret]
+    assert [(m.name, m.rarity, m.id) for m in sec] == [("Lös", "rare", "secret/rare/01_lös.png"),
+                                                       ("Stjarna", "legendary", "secret/legendary/02_stjarna.png")], sec
     assert cat[0].surface.get_width() <= 102 and cat[0].surface.get_at((0, 0)).a == 0
 
     # 2. riktiga katalogen + spelet
@@ -150,6 +156,42 @@ def main():
     assert ge.confirm is None and ge.running
     ge.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
     assert not ge.running and abs(Game(screen).money - 4321) < 1e-6
+    save.write({})
+
+    # 5g. hemlig Mellow: bara största hyllan helt full låser upp nästa; sparas
+    save.write({})
+    gk = Game(screen)
+    secrets = [m for m in gk.catalog if m.secret]
+    plain = [m for m in gk.catalog if not m.secret][0]
+    assert len(secrets) == 3 and not gk.unlocked and secrets[0].id not in {m.id for m in gk.shop_items()}
+    gk.owned = {plain.id: 100}
+
+    def fill(gm):
+        for r in range(gm.rows()):
+            for c in range(gm.cols()):
+                gm.shelf[r][c] = plain.id
+    fill(gk)
+    gk.update(0.1)
+    assert not gk.unlocked and not gk.celebrations                         # full hylla men inte största nivån
+    gk.money = 1e7
+    for _ in range(5):
+        gk.upgrade("shelf")
+    gk.update(0.1)
+    assert not gk.unlocked                                                 # största nivån, men inte full
+    fill(gk)
+    gk.update(0.1)
+    assert gk.unlocked == {secrets[0].id} and gk.owned[secrets[0].id] == 1 and len(gk.celebrations) == 1
+    assert secrets[0].id in {m.id for m in gk.shop_items()}
+    gk.draw(); gk.update(1.0); gk.draw()
+    gk.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert not gk.celebrations and gk.running                              # Esc stänger bara firandet
+    gk.update(0.1)
+    assert gk.unlocked == {secrets[0].id}                                  # inte igen medan den är full
+    gk.save(); gl = Game(screen); gl.update(0.1)
+    assert gl.unlocked == {secrets[0].id} and not gl.celebrations          # inte heller efter omstart
+    gk.shelf[0][0] = None; gk.update(0.1); fill(gk); gk.update(0.1)
+    assert gk.unlocked == {secrets[0].id, secrets[1].id}                   # tar man ner något och fyller igen: nästa
+    gk.tab = 2; gk.draw(); gk.tab = 0; gk.draw()
     save.write({})
 
     # 6. sparning

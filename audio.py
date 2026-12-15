@@ -63,6 +63,8 @@ def make_sounds():
     s["coin"] = _sound(_mix([(_tone(0.08, 1320, 0.25, release=0.8), 0), (_tone(0.16, 1760, 0.25, release=0.9), 0.07)]))
     s["buy"] = _sound(_mix([(_tone(0.12, _note(12 + k), 0.25, release=0.8), i * 0.07) for i, k in enumerate((0, 4, 7, 12))]))
     s["rare"] = _sound(_mix([(_tone(0.35, _note(12 + k), 0.2, release=0.9), i * 0.09) for i, k in enumerate((0, 4, 7, 12, 16, 19))]))
+    s["unlock"] = _sound(_mix([(_tone(0.45, _note(12 + k), 0.22, release=0.9), i * 0.11) for i, k in enumerate((0, 4, 7, 12, 16, 19, 24))]
+                              + [(_tone(1.2, _note(24 + k), 0.12, release=0.9), 0.8) for k in (0, 4, 7)]))
     s["pick"] = _sound(_tone(0.08, lambda x: 500 + 300 * x, 0.25))
     s["drop"] = _sound(_tone(0.12, lambda x: 520 - 220 * x, 0.3, release=0.9))
     s["no"] = _sound(_tone(0.18, lambda x: 200 - 40 * x, 0.25, wave="tri", release=0.9))

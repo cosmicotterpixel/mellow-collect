@@ -85,6 +85,7 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 | Rare | 150 kr (75) | 10 kr |
 | Epic | 500 kr (250) | 20 kr |
 | Legendary | 2 000 kr (1 000) | 30 kr |
+| Secret (hemliga) | 3 000 kr (1 500) | 50 kr |
 
 ### Kontroller
 
@@ -103,12 +104,14 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 - Hemliga Mellows går inte att köpa från början. De låses upp när du har uppgraderat hyllan till **största nivån (28 platser)** och **alla platser är fyllda**.
 - Då kommer ett glatt firande (konfetti, fanfar) och Mellown **läggs direkt i din samling**. Den blir också köpbar i butiken efteråt, så den kan köpas igen om man säljer den.
 - Nästa hemliga Mellow låses upp nästa gång hyllan blir full igen (ta ner en och fyll på igen). Låsta hemliga Mellows syns i Collection som skuggor med texten "Unlock: fill the biggest shelf".
-- Varje hemlig Mellow har också en sällsynthet (och ger pengar efter den).
+- Hemliga Mellows är en egen nivå, **Secret**, och visas som "Secret" i spelet. De ger alltid **50 coins var 3:e sekund** (`INCOME_SECRET` i `config.py`),
+  kostar 3 000 coins i butiken när de är upplåsta (`SECRET_PRICE`) och säljs för hälften.
 
-**Lägga till en hemlig Mellow:** lägg bilden i `assets/mellows/secret/<sällsynthet>/`, till exempel `assets/mellows/secret/legendary/stjarna.png`
-(mapparna `rare/`, `epic/`, `legendary/` osv. finns; bilder direkt i `secret/` räknas som rare).
+**Lägga till en hemlig Mellow:** lägg bilden i `assets/mellows/secret/`, till exempel `assets/mellows/secret/stjarna.png`.
+Mappen/sällsyntheten spelar ingen roll för hemliga Mellows (undermappar som `secret/legendary/` fungerar också, men ignoreras).
 Ordningen de låses upp i styrs av filnamnet (a→ö). Vill du bestämma ordningen: `01_stjarna.png`, `02_måne.png` (siffrorna syns inte i namnet).
 Tills Juni har ritat egna visas tydligt märkta *SECRET PLACEHOLDER*-bilder. Ligger det bilder i `secret/` används bara de.
+Första riktiga hemliga Mellown är Holiday bay.
 
 ## Lägga till en ny Mellow-bild
 

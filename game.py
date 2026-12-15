@@ -6,7 +6,7 @@ import pygame
 
 import save
 from audio import Audio
-from config import (HEIGHT, INCOME_BASE, INCOME_INTERVAL, INVENTORY_LEVELS, SHELF_LEVELS, START_MONEY, WIDTH)
+from config import (HEIGHT, INCOME_BASE, SECRET_COLOR, INCOME_INTERVAL, INVENTORY_LEVELS, SHELF_LEVELS, START_MONEY, WIDTH)
 from mellows import RARITY, load_catalog, migrate_id
 
 BG = (253, 243, 236)
@@ -468,7 +468,7 @@ class Game:
             sp = m.sprite(120)
             s.blit(sp, sp.get_rect(center=(rect.centerx, rect.y + 76)))
             self.text(m.name, self.f, INK, (rect.centerx, rect.y + 150), center=True)
-            self.text(RARITY[m.rarity]["name"], self.f_small, m.color, (rect.centerx, rect.y + 170), center=True)
+            self.text(m.rarity_name, self.f_small, m.color, (rect.centerx, rect.y + 170), center=True)
             n = self.owned.get(m.id, 0)
             self.text(f"Owned: {n}" if n else "New!", self.f_small, INK, (rect.centerx, rect.y + 188), center=True)
             self.text(f"+{coins(m.income)} / {INCOME_INTERVAL:g} s", self.f_small, SOFT, (rect.centerx, rect.y + 206), center=True)
@@ -540,7 +540,7 @@ class Game:
             self.text("All your Mellows are on the shelf.", self.f_small, SOFT, tr.center, center=True)
         if tip:
             m, pos = tip
-            img = self.f_small.render(f"{m.name} ({RARITY[m.rarity]['name']})", True, (255, 255, 255))
+            img = self.f_small.render(f"{m.name} ({m.rarity_name})", True, (255, 255, 255))
             r = img.get_rect(topleft=(min(pos[0] + 14, WIDTH - img.get_width() - 20), pos[1] + 14))
             pygame.draw.rect(s, INK, r.inflate(14, 10), border_radius=8)
             s.blit(img, r)
@@ -550,13 +550,15 @@ class Game:
         have = sum(1 for m in self.catalog if self.owned.get(m.id, 0) > 0)
         self.text(f"Collected {have} of {len(self.catalog)} Mellows", self.f_big, INK, (30, TOP + 12))
         x = 30
-        for k, info in RARITY.items():
-            tot = [m for m in self.catalog if m.rarity == k]
+        groups = [(info["name"], info["color"], [m for m in self.catalog if m.rarity == k and not m.secret])
+                  for k, info in RARITY.items()]
+        groups.append(("Secret", SECRET_COLOR, [m for m in self.catalog if m.secret]))
+        for name, color, tot in groups:
             if not tot:
                 continue
             got = sum(1 for m in tot if self.owned.get(m.id, 0) > 0)
-            pygame.draw.circle(s, info["color"], (x + 8, TOP + 64), 8)
-            r = self.text(f"{info['name']} {got}/{len(tot)}", self.f_small, INK, (x + 22, TOP + 56))
+            pygame.draw.circle(s, color, (x + 8, TOP + 64), 8)
+            r = self.text(f"{name} {got}/{len(tot)}", self.f_small, INK, (x + 22, TOP + 56))
             x = r.right + 24
         area = pygame.Rect(0, TOP + 84, WIDTH, HEIGHT - TOP - 84)
         cw, ch, gap, cols = 128, 182, 12, 7
@@ -577,7 +579,7 @@ class Game:
                 sp = m.sprite(84)
                 s.blit(sp, sp.get_rect(center=(rect.centerx, rect.y + 56)))
                 self.text(m.name, self.f_small, INK, (rect.centerx, rect.y + 108), center=True)
-                self.text(f"x{n}  {RARITY[m.rarity]['name']}", self.f_small, m.color, (rect.centerx, rect.y + 128), center=True)
+                self.text(f"x{n}  {m.rarity_name}", self.f_small, m.color, (rect.centerx, rect.y + 128), center=True)
                 br = pygame.Rect(rect.x + 10, rect.bottom - 34, rect.w - 20, 26)
                 self.button(br, f"Sell +{num(m.sell_price)}", (lambda m=m: self.ask_sell(m)) if area.collidepoint(br.center) else None,
                             True, (225, 140, 120), self.f_small, coin=True)
@@ -589,7 +591,7 @@ class Game:
                         self.text(line, self.f_small, (150, 110, 190), (rect.centerx, rect.y + 108 + 20 * j), center=True)
                 else:
                     self.text("???", self.f_small, SOFT, (rect.centerx, rect.y + 108), center=True)
-                    self.text(RARITY[m.rarity]["name"], self.f_small, (190, 180, 195), (rect.centerx, rect.y + 128), center=True)
+                    self.text(m.rarity_name, self.f_small, (190, 180, 195), (rect.centerx, rect.y + 128), center=True)
         s.set_clip(None)
 
     def draw_confirm(self):
@@ -682,6 +684,6 @@ class Game:
         sp = pygame.transform.smoothscale(m.sprite(260), tuple(max(1, int(v * (1 + 0.04 * math.sin(t * 5)))) for v in m.sprite(260).get_size()))
         s.blit(sp, sp.get_rect(center=(box.centerx, box.y + 215)))
         self.text(m.name, self.f_big, INK, (box.centerx, box.y + 360), center=True)
-        self.text(f"{RARITY[m.rarity]['name']}  –  Added to your collection!", self.f_small, m.color, (box.centerx, box.y + 398), center=True)
+        self.text(f"{m.rarity_name}  –  Added to your collection!", self.f_small, m.color, (box.centerx, box.y + 398), center=True)
         if t > 0.7:
             self.text("Click to continue", self.f_small, SOFT, (box.centerx, box.bottom - 30), center=True)

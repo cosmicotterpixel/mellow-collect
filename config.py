@@ -5,6 +5,9 @@ WIDTH, HEIGHT = 1024, 720
 INCOME_INTERVAL = 3.0         # sekunder mellan utbetalningarna (beloppen nedan gäller per utbetalning)
 INCOME_BASE = 0.5             # kr per utbetalning i grundinkomst, så man inte fastnar utan Mellows och pengar
 # kr per utbetalning som varje ägd Mellow ger medan spelet är igång (hela samlingen räknas, även det som ligger i rutan)
+INCOME_SECRET = 50            # kr per utbetalning för varje hemlig Mellow, oavsett mapp/sällsynthet
+SECRET_PRICE = 3000            # pris i butiken (när upplåst); säljpris = SELL_FRACTION av det
+SECRET_COLOR = (70, 190, 190)
 INCOME_PER_MELLOW = {"common": 1, "uncommon": 3, "rare": 10, "epic": 20, "legendary": 30}
 START_MONEY = 20
 SELL_FRACTION = 0.5           # man får så här stor del av köppriset när man säljer en Mellow

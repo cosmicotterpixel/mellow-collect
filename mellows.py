@@ -7,7 +7,7 @@ import re
 
 import pygame
 
-from config import ASSET_DIR, INCOME_PER_MELLOW, RARITIES, SELL_FRACTION
+from config import ASSET_DIR, INCOME_PER_MELLOW, INCOME_SECRET, SECRET_COLOR, SECRET_PRICE, RARITIES, SELL_FRACTION
 
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
 RARITY = {k: {"key": k, "name": n, "price": p, "color": c, "order": i} for i, (k, n, p, c) in enumerate(RARITIES)}
@@ -25,6 +25,8 @@ def migrate_id(mid):
     """Gammalt Mellow-id från en sparfil -> nuvarande id (t.ex. vanlig/ko.png -> common/cow.png)."""
     mid = RENAMED.get(mid, mid)
     folder, _, rest = mid.partition("/")
+    if folder == "secret":                      # äldre id: secret/<rarity>/fil -> secret/fil
+        return "secret/" + rest.rpartition("/")[2]
     return f"{ALIASES.get(folder, folder)}/{rest}"
 
 
@@ -40,11 +42,16 @@ class Mellow:
 
     @property
     def price(self):
-        return RARITY[self.rarity]["price"]
+        return SECRET_PRICE if self.secret else RARITY[self.rarity]["price"]
 
     @property
     def income(self):
-        return INCOME_PER_MELLOW.get(self.rarity, 0)
+        return INCOME_SECRET if self.secret else INCOME_PER_MELLOW.get(self.rarity, 0)
+
+    @property
+    def rarity_name(self):
+        """Det som visas i spelet: hemliga Mellows heter alltid Secret (sällsyntheten styr bara pris och färg)."""
+        return "Secret" if self.secret else RARITY[self.rarity]["name"]
 
     @property
     def sell_price(self):
@@ -52,7 +59,7 @@ class Mellow:
 
     @property
     def color(self):
-        return RARITY[self.rarity]["color"]
+        return SECRET_COLOR if self.secret else RARITY[self.rarity]["color"]
 
     def sprite(self, size):
         """Bilden skalad så att den får plats i size x size (behåller proportionerna)."""
@@ -153,7 +160,8 @@ def _read_folder(folder, rarity, out, prefix="", secret=False):
         except (pygame.error, OSError):
             print("Kunde inte läsa bilden:", fp)
             continue
-        out.append(Mellow(f"{prefix}{rarity}/{fname}", _pretty(fname), rarity, surf, secret=secret))
+        mid = f"secret/{fname}" if secret else f"{prefix}{rarity}/{fname}"   # hemliga: id oberoende av mapp
+        out.append(Mellow(mid, _pretty(fname), rarity, surf, secret=secret))
 
 
 def load_catalog(asset_dir=None):
@@ -188,7 +196,7 @@ def load_catalog(asset_dir=None):
                 _read_folder(p, _norm(entry), secrets, "secret/", True)
     if not secrets:
         for n, k in enumerate(("epic", "epic", "legendary"), 1):
-            secrets.append(Mellow(f"secret/{k}/platshallare{n}", f"Secret placeholder {n}", k,
+            secrets.append(Mellow(f"secret/platshallare{n}", f"Secret placeholder {n}", k,
                                   _placeholder(k, n, True), True, True))
     secrets.sort(key=lambda m: os.path.basename(m.id).lower())
     return out + secrets

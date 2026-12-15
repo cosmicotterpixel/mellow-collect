@@ -17,6 +17,11 @@ from config import HEIGHT, INCOME_BASE, INCOME_INTERVAL, INCOME_PER_MELLOW, WIDT
 from game import Game  # noqa: E402
 
 
+def config_secret_income():
+    import config
+    return config.INCOME_SECRET
+
+
 def ev(g, typ, pos, **kw):
     g.handle_event(pygame.event.Event(typ, pos=pos, button=kw.pop("button", 1), **kw))
 
@@ -40,8 +45,8 @@ def main():
     pygame.image.save(img, os.path.join(tmp, "bilder", "secret", "legendary", "02_stjarna.png"))
     pygame.image.save(img, os.path.join(tmp, "bilder", "secret", "01_lös.png"))
     sec = [m for m in mellows.load_catalog(os.path.join(tmp, "bilder")) if m.secret]
-    assert [(m.name, m.rarity, m.id) for m in sec] == [("Lös", "rare", "secret/rare/01_lös.png"),
-                                                       ("Stjarna", "legendary", "secret/legendary/02_stjarna.png")], sec
+    assert [(m.name, m.rarity, m.id) for m in sec] == [("Lös", "rare", "secret/01_lös.png"),
+                                                       ("Stjarna", "legendary", "secret/02_stjarna.png")], sec
     assert cat[0].surface.get_width() <= 102 and cat[0].surface.get_at((0, 0)).a == 0
 
     # 2. riktiga katalogen + spelet
@@ -158,9 +163,14 @@ def main():
     assert not ge.running and abs(Game(screen).money - 4321) < 1e-6
     save.write({})
 
+    # 5h. hemliga: id oberoende av mapp, alltid 50 per utbetalning och eget pris; gamla id:n migreras
+    assert mellows.migrate_id("secret/epic/platshallare1") == "secret/platshallare1"
+    hs = [m for m in Game(screen).catalog if m.secret][0]
+    assert hs.income == config_secret_income() and hs.price == 3000 and hs.rarity_name == "Secret" and hs.sell_price == 1500
+
     # 5g. hemlig Mellow: bara största hyllan helt full låser upp nästa; sparas
     save.write({})
-    gk = Game(screen)
+    gk = Game(screen, ph)
     secrets = [m for m in gk.catalog if m.secret]
     plain = [m for m in gk.catalog if not m.secret][0]
     assert len(secrets) == 3 and not gk.unlocked and secrets[0].id not in {m.id for m in gk.shop_items()}
@@ -187,7 +197,7 @@ def main():
     assert not gk.celebrations and gk.running                              # Esc stänger bara firandet
     gk.update(0.1)
     assert gk.unlocked == {secrets[0].id}                                  # inte igen medan den är full
-    gk.save(); gl = Game(screen); gl.update(0.1)
+    gk.save(); gl = Game(screen, ph); gl.update(0.1)
     assert gl.unlocked == {secrets[0].id} and not gl.celebrations          # inte heller efter omstart
     gk.shelf[0][0] = None; gk.update(0.1); fill(gk); gk.update(0.1)
     assert gk.unlocked == {secrets[0].id, secrets[1].id}                   # tar man ner något och fyller igen: nästa

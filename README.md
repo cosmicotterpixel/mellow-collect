@@ -102,16 +102,17 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 ### Hemliga Mellows (unlocks)
 
 - Hemliga Mellows går inte att köpa från början. De låses upp när du har uppgraderat hyllan till **största nivån (28 platser)** och **alla platser är fyllda**.
-- Då kommer ett glatt firande (konfetti, fanfar) och Mellown **läggs direkt i din samling**. Den blir också köpbar i butiken efteråt, så den kan köpas igen om man säljer den.
-- Nästa hemliga Mellow låses upp nästa gång hyllan blir full igen (ta ner en och fyll på igen). Låsta hemliga Mellows syns i Collection som skuggor med texten "Unlock: fill the biggest shelf".
+- Då kommer ett glatt firande (konfetti, fanfar) och **ALLA hemliga Mellows låses upp på en gång**, i ett och samma firande. De **läggs direkt i din samling**
+  så långt inventory räcker (en var). Får inte alla plats låses de ändå upp och kan köpas i butiken.
+- De blir köpbara i butiken efteråt, så de kan köpas igen om man säljer dem. Lägger Juni till nya hemliga Mellows senare låses de upp nästa gång hyllan fylls
+  (ta ner en Mellow och fyll igen). Låsta hemliga Mellows syns i Collection som skuggor med texten "Unlock: fill the biggest shelf".
 - Hemliga Mellows är en egen nivå, **Secret**, och visas som "Secret" i spelet. De ger alltid **50 coins var 3:e sekund** (`INCOME_SECRET` i `config.py`),
   kostar 3 000 coins i butiken när de är upplåsta (`SECRET_PRICE`) och säljs för hälften.
 
 **Lägga till en hemlig Mellow:** lägg bilden i `assets/mellows/secret/`, till exempel `assets/mellows/secret/stjarna.png`.
 Mappen/sällsyntheten spelar ingen roll för hemliga Mellows (undermappar som `secret/legendary/` fungerar också, men ignoreras).
-Ordningen de låses upp i styrs av filnamnet (a→ö). Vill du bestämma ordningen: `01_stjarna.png`, `02_måne.png` (siffrorna syns inte i namnet).
 Tills Juni har ritat egna visas tydligt märkta *SECRET PLACEHOLDER*-bilder. Ligger det bilder i `secret/` används bara de.
-Riktiga hemliga Mellows hittills: Holiday bay och Waffle doug (i den ordningen).
+Riktiga hemliga Mellows hittills: Holiday bay, Waffle doug och Line shrine.
 
 ## Lägga till en ny Mellow-bild
 

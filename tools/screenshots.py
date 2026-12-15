@@ -43,7 +43,7 @@ pygame.image.save(screen, os.path.join(out, "uppgradera.png"))
 g.confirm = None
 g.tab = 1
 g.draw()
-g.celebrations = [{"m": [m for m in g.catalog if m.secret][0], "t": 1.4}]
+g.celebrations = [{"ms": [m for m in g.catalog if m.secret], "ungiven": [], "t": 1.4}]
 g._start_confetti()
 g.draw()
 pygame.image.save(screen, os.path.join(out, "unlock.png"))

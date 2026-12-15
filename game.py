@@ -132,8 +132,9 @@ class Game:
         return all(self.shelf[r][c] in self.by_id for r in range(self.rows()) for c in range(self.cols()))
 
     def check_unlock(self):
-        """Största hyllan helt fylld -> nästa hemliga Mellow låses upp och ges till spelaren.
-        Tar man ner något och fyller igen låses nästa upp (så länge det finns fler)."""
+        """Största hyllan helt fylld -> ALLA låsta hemliga Mellows låses upp på en gång (ett firande) och ges
+        till spelaren så långt inventory räcker; resten blir köpbara. Tar man ner något och fyller igen
+        låses eventuella nya hemliga upp."""
         if self.shelf_level < len(SHELF_LEVELS) - 1 or not self.shelf_full():
             if self.shelf_claimed:
                 self.shelf_claimed = False
@@ -141,13 +142,19 @@ class Game:
             return
         if self.shelf_claimed:
             return
-        nxt = next((m for m in self.catalog if m.secret and m.id not in self.unlocked), None)
-        if nxt is None:
+        locked = [m for m in self.catalog if m.secret and m.id not in self.unlocked]
+        if not locked:
             return
         self.shelf_claimed = True
-        self.unlocked.add(nxt.id)
-        self.owned[nxt.id] = self.owned.get(nxt.id, 0) + 1
-        self.celebrations.append({"m": nxt, "t": 0.0})
+        given, ungiven = [], []
+        for m in locked:
+            self.unlocked.add(m.id)
+            if self.total_owned() < self.capacity():
+                self.owned[m.id] = self.owned.get(m.id, 0) + 1
+                given.append(m)
+            else:
+                ungiven.append(m)
+        self.celebrations.append({"ms": locked, "ungiven": ungiven, "t": 0.0})
         if len(self.celebrations) == 1:
             self._start_confetti()
             self.audio.play("unlock")
@@ -657,10 +664,10 @@ class Game:
                             (235, 130, 150), coin=True)
 
     def draw_celebration(self):
-        """Glad upplåsning: konfetti, Mellown poppar fram och det spelas en fanfar."""
+        """Glad upplåsning: konfetti, Mellows poppar fram och det spelas en fanfar."""
         s = self.screen
         cel = self.celebrations[0]
-        m, t = cel["m"], cel["t"]
+        ms, t = cel["ms"], cel["t"]
         self.buttons = []
         veil = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         veil.fill((60, 40, 80, min(190, int(t * 600))))
@@ -669,21 +676,38 @@ class Game:
             y = (t * speed + off) % (HEIGHT + 40) - 20
             px = x + math.sin(t * 3 + off) * 30 * sway
             pygame.draw.rect(s, col, (px, y, size, size * 0.6))
-        box = pygame.Rect(0, 0, 620, 480)
+        box = pygame.Rect(0, 0, 760, 500)
         box.center = (WIDTH // 2, HEIGHT // 2)
-        k = min(1.0, t / 0.5)                          # box poppar upp med lite studs
+        k = min(1.0, t / 0.5)                          # rutan poppar upp med lite studs
         scale = 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2 if k < 1 else 1.0
-        bw, bh = int(box.w * scale), int(box.h * scale)
-        r = pygame.Rect(0, 0, max(1, bw), max(1, bh))
+        r = pygame.Rect(0, 0, max(1, int(box.w * scale)), max(1, int(box.h * scale)))
         r.center = box.center
         pygame.draw.rect(s, PANEL, r, border_radius=24)
-        pygame.draw.rect(s, m.color, r, 6, border_radius=24)
+        pygame.draw.rect(s, SECRET_COLOR, r, 6, border_radius=24)
         if k < 1:
             return
-        self.text("Secret Mellow unlocked!", self.f_big, (225, 110, 160), (box.centerx, box.y + 46), center=True)
-        sp = pygame.transform.smoothscale(m.sprite(260), tuple(max(1, int(v * (1 + 0.04 * math.sin(t * 5)))) for v in m.sprite(260).get_size()))
-        s.blit(sp, sp.get_rect(center=(box.centerx, box.y + 215)))
-        self.text(m.name, self.f_big, INK, (box.centerx, box.y + 360), center=True)
-        self.text(f"{m.rarity_name}  –  Added to your collection!", self.f_small, m.color, (box.centerx, box.y + 398), center=True)
+        title = "Secret Mellow unlocked!" if len(ms) == 1 else f"{len(ms)} Secret Mellows unlocked!"
+        self.text(title, self.f_big, (225, 110, 160), (box.centerx, box.y + 44), center=True)
+        n = len(ms)
+        cols = min(n, 4)
+        rows = (n + cols - 1) // cols
+        size = min(230 if n == 1 else 200, (box.w - 80) // cols - 20, (300 if n == 1 else 290) // rows - 30)
+        cw = (box.w - 80) // cols
+        ch = size + 36
+        y0 = box.y + 90 + (300 - rows * ch) // 2
+        for i, m in enumerate(ms):
+            rr, cc = divmod(i, cols)
+            inrow = min(cols, n - rr * cols)
+            cx = box.centerx + (cc - (inrow - 1) / 2) * cw
+            base = m.sprite(size)
+            w, h = base.get_size()
+            pulse = 1 + 0.04 * math.sin(t * 5 + i)
+            sp = pygame.transform.smoothscale(base, (max(1, int(w * pulse)), max(1, int(h * pulse))))
+            s.blit(sp, sp.get_rect(center=(cx, y0 + rr * ch + size // 2)))
+            self.text(m.name, self.f if n == 1 else self.f_small, INK, (cx, y0 + rr * ch + size + 14), center=True)
+        note = "Secret  –  Added to your collection!"
+        if cel["ungiven"]:
+            note = "Inventory full for: " + ", ".join(m.name for m in cel["ungiven"]) + " – buy them in the shop!"
+        self.text(note, self.f_small, SECRET_COLOR if not cel["ungiven"] else (200, 90, 90), (box.centerx, box.bottom - 62), center=True)
         if t > 0.7:
             self.text("Click to continue", self.f_small, SOFT, (box.centerx, box.bottom - 30), center=True)

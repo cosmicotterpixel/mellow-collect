@@ -22,9 +22,12 @@ def clean(src, dst):
     box = np.zeros_like(alpha)
     box[int(h * 0.74):, :int(w * 0.36)] = True                         # lappens område
     out = np.where(box, keep, alpha)
-    lab, n = ndi.label(out)                                           # släng små lösa rester
+    lab, n = ndi.label(out)                  # släng lösa rester av lappen/snöret och dammkorn, men behåll figurens delar
     sizes = ndi.sum(out, lab, range(1, n + 1))
-    out = lab == (1 + int(np.argmax(sizes)))
+    for i, sl in enumerate(ndi.find_objects(lab), 1):
+        in_box = sl[0].start >= int(h * 0.74) and sl[1].stop <= int(w * 0.36)
+        if in_box or sizes[i - 1] < 200:
+            out[lab == i] = False
     a[:, :, 3] = np.where(out, a[:, :, 3], 0)
     res = Image.fromarray(a)
     res = res.crop(res.getbbox())

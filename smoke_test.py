@@ -168,7 +168,7 @@ def main():
     hs = [m for m in Game(screen).catalog if m.secret][0]
     assert hs.income == config_secret_income() and hs.price == 3000 and hs.rarity_name == "Secret" and hs.sell_price == 1500
 
-    # 5g. hemlig Mellow: bara största hyllan helt full låser upp nästa; sparas
+    # 5g. hemliga Mellows: största hyllan helt full låser upp ALLA på en gång (ett firande); sparas
     save.write({})
     gk = Game(screen, ph)
     secrets = [m for m in gk.catalog if m.secret]
@@ -188,20 +188,28 @@ def main():
         gk.upgrade("shelf")
     gk.update(0.1)
     assert not gk.unlocked                                                 # största nivån, men inte full
+    gk.inv_level = 3                                                       # plats för 100: 99 ägda + plats för 1
+    gk.owned = {plain.id: 99}
     fill(gk)
     gk.update(0.1)
-    assert gk.unlocked == {secrets[0].id} and gk.owned[secrets[0].id] == 1 and len(gk.celebrations) == 1
-    assert secrets[0].id in {m.id for m in gk.shop_items()}
+    assert gk.unlocked == {m.id for m in secrets} and len(gk.celebrations) == 1
+    assert sum(gk.owned.get(m.id, 0) for m in secrets) == 1 and gk.total_owned() == 100   # bara en fick plats
+    assert {m.id for m in secrets} <= {m.id for m in gk.shop_items()}
+    assert len(gk.celebrations[0]["ms"]) == 3 and len(gk.celebrations[0]["ungiven"]) == 2
     gk.draw(); gk.update(1.0); gk.draw()
     gk.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
     assert not gk.celebrations and gk.running                              # Esc stänger bara firandet
     gk.update(0.1)
-    assert gk.unlocked == {secrets[0].id}                                  # inte igen medan den är full
+    assert not gk.celebrations                                             # inte igen medan den är full
     gk.save(); gl = Game(screen, ph); gl.update(0.1)
-    assert gl.unlocked == {secrets[0].id} and not gl.celebrations          # inte heller efter omstart
-    gk.shelf[0][0] = None; gk.update(0.1); fill(gk); gk.update(0.1)
-    assert gk.unlocked == {secrets[0].id, secrets[1].id}                   # tar man ner något och fyller igen: nästa
+    assert not gl.celebrations and gl.unlocked == gk.unlocked              # inte heller efter omstart
     gk.tab = 2; gk.draw(); gk.tab = 0; gk.draw()
+    extra = mellows.Mellow("secret/ny.png", "Ny", "rare", secrets[0].surface, secret=True)   # tillagd senare
+    gn = Game(screen, ph + [extra])
+    gn.update(0.1)
+    assert not gn.celebrations                                             # hyllan är fortfarande "claimed"
+    gn.shelf[0][0] = None; gn.update(0.1); fill(gn); gn.update(0.1)
+    assert [m.id for m in gn.celebrations[0]["ms"]] == ["secret/ny.png"]
     save.write({})
 
     # 6. sparning

@@ -111,7 +111,7 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 Mappen/sällsyntheten spelar ingen roll för hemliga Mellows (undermappar som `secret/legendary/` fungerar också, men ignoreras).
 Ordningen de låses upp i styrs av filnamnet (a→ö). Vill du bestämma ordningen: `01_stjarna.png`, `02_måne.png` (siffrorna syns inte i namnet).
 Tills Juni har ritat egna visas tydligt märkta *SECRET PLACEHOLDER*-bilder. Ligger det bilder i `secret/` används bara de.
-Första riktiga hemliga Mellown är Holiday bay.
+Riktiga hemliga Mellows hittills: Holiday bay och Waffle doug (i den ordningen).
 
 ## Lägga till en ny Mellow-bild
 

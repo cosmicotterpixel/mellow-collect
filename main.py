@@ -19,6 +19,12 @@ def main():
     pygame.init()
     pygame.display.set_icon(make_icon())
     flags = pygame.SCALED | pygame.RESIZABLE
+    try:                       # liten skärm (t.ex. laptop med 125-150 % skalning): starta i helskärm
+        dw, dh = pygame.display.get_desktop_sizes()[0]
+        if dh < HEIGHT + 150 or dw < WIDTH + 40:
+            flags |= pygame.FULLSCREEN
+    except Exception:
+        pass
     try:
         screen = pygame.display.set_mode((WIDTH, HEIGHT), flags, vsync=1)
     except pygame.error:

@@ -7,6 +7,36 @@ Skrivet i Python med [pygame-ce](https://pyga.me/), precis som Dogland.
 
 ## Installera
 
+### Windows
+
+1. Installera Python från https://www.python.org/downloads/ – **kryssa i "Add python.exe to PATH"** i första rutan i installationen.
+2. Hämta spelet: antingen `git clone https://github.com/cosmicotterpixel/mellow-collect.git`, eller på GitHub-sidan
+   **Code → Download ZIP** och packa upp mappen.
+3. Öppna Kommandotolken (eller PowerShell) i spelmappen och kör (första gången):
+
+```bat
+cd mellow-collect
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
+```
+
+Nästa gång räcker det med:
+
+```bat
+cd mellow-collect
+.venv\Scripts\activate
+python main.py
+```
+
+(Får du ett rött fel om att skript är avstängda i PowerShell: använd Kommandotolken i stället, eller kör
+`.venv\Scripts\python main.py` utan `activate`.) Sparfilen hamnar i `C:\Users\<namn>\.mellow-collect\save.json`.
+På en liten skärm startar spelet i helskärm; `F11` växlar. Uppdatera med `git pull` (eller ladda ner ZIP igen –
+sparfilen ligger utanför mappen och påverkas inte).
+
+### Mac / Linux
+
 Du behöver Python 3.9 eller nyare. Första gången:
 
 ```bash

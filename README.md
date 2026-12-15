@@ -84,7 +84,7 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 | Uncommon | 40 kr (20) | 3 kr |
 | Rare | 150 kr (75) | 10 kr |
 | Epic | 500 kr (250) | 30 kr |
-| Legendary | 2 000 kr (1 000) | 100 kr |
+| Legendary | 2 000 kr (1 000) | 20 kr |
 
 ### Kontroller
 

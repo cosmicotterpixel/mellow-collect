@@ -65,13 +65,13 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 - **Samling**: visar vilka Mellows du har (och mörka skuggor för dem du saknar).
 - Pengar: +1 kr per sekund medan spelet är igång (inte när det är stängt).
 
-| Sällsynthet | Pris |
+| Sällsynthet (visas på engelska i spelet) | Pris |
 |---|---|
-| Vanlig | 10 kr |
-| Ovanlig | 40 kr |
-| Sällsynt | 150 kr |
-| Episk | 500 kr |
-| Legendarisk | 2 000 kr |
+| Common | 10 kr |
+| Uncommon | 40 kr |
+| Rare | 150 kr |
+| Epic | 500 kr |
+| Legendary | 2 000 kr |
 
 ### Kontroller
 
@@ -89,12 +89,14 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 1. Lägg bildfilen (`.png`, `.jpg`, `.webp`) i rätt mapp under `assets/mellows/` – mappen bestämmer sällsynheten:
 
    ```
-   assets/mellows/vanlig/        10 kr
-   assets/mellows/ovanlig/       40 kr
-   assets/mellows/sallsynt/      150 kr
-   assets/mellows/episk/         500 kr
-   assets/mellows/legendarisk/   2000 kr
+   assets/mellows/common/        10 kr
+   assets/mellows/uncommon/      40 kr
+   assets/mellows/rare/          150 kr
+   assets/mellows/epic/          500 kr
+   assets/mellows/legendary/     2000 kr
    ```
+Mappnamnen matchar lapparna Juni skriver (COMMON, UNCOMMON, RARE, EPIC, LEGENDARY). De gamla svenska mappnamnen
+   (`vanlig`, `ovanlig`, `sallsynt`, `episk`, `legendarisk`) fungerar också. Bilder direkt i `assets/mellows/` räknas som common.
 2. Filnamnet blir namnet i spelet: `black_dog.png` → "Black dog" (understreck blir mellanslag).
 3. Starta om spelet. Klart! Bilden skalas automatiskt. Om bilden har vit eller enfärgad bakgrund tas den bort
    (bäst blir det om bilden redan har genomskinlig bakgrund, PNG).

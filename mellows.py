@@ -10,12 +10,23 @@ from config import ASSET_DIR, RARITIES
 
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
 RARITY = {k: {"key": k, "name": n, "price": p, "color": c, "order": i} for i, (k, n, p, c) in enumerate(RARITIES)}
-# gamla id:n (mapp/filnamn) -> nya, så att gamla sparfiler följer med när en bild döps om
+# äldre id:n (mapp/filnamn) -> nuvarande, så att gamla sparfiler följer med när något döpts om
 RENAMED = {
     "vanlig/ko.png": "vanlig/cow.png", "vanlig/groda.png": "vanlig/frog.png",
     "vanlig/pingvin.png": "vanlig/penguin.png", "vanlig/lurvis.png": "vanlig/bigfoot.png",
     "vanlig/hund.png": "vanlig/black_dog.png", "vanlig/smajlis.png": "vanlig/banana.png",
 }
+# svenska mappnamn (och engelska i plural/versaler) som fortfarande känns igen
+ALIASES = {"vanlig": "common", "ovanlig": "uncommon", "sallsynt": "rare", "episk": "epic", "legendarisk": "legendary"}
+
+
+def migrate_id(mid):
+    """Gammalt Mellow-id från en sparfil -> nuvarande id (t.ex. vanlig/ko.png -> common/cow.png)."""
+    mid = RENAMED.get(mid, mid)
+    folder, _, rest = mid.partition("/")
+    return f"{ALIASES.get(folder, folder)}/{rest}"
+
+
 BASE = 384          # största sida när bilden normaliseras
 
 
@@ -54,7 +65,8 @@ class Mellow:
 
 
 def _norm(name):
-    return name.lower().replace("ä", "a").replace("å", "a").replace("ö", "o").strip()
+    n = name.lower().replace("ä", "a").replace("å", "a").replace("ö", "o").strip()
+    return ALIASES.get(n, n)
 
 
 def remove_background(img, tol=48):
@@ -120,10 +132,10 @@ def load_catalog(asset_dir=None):
     """Returnerar listan med Mellows, sorterad efter sällsynhet och namn."""
     asset_dir = asset_dir or ASSET_DIR
     out = []
-    # undermapp = sällsynhet; bilder direkt i assets/mellows/ räknas som vanliga
+    # undermapp = sällsynhet; bilder direkt i assets/mellows/ räknas som common
     folders = []
     if os.path.isdir(asset_dir):
-        folders.append(("vanlig", asset_dir))
+        folders.append(("common", asset_dir))
         for entry in sorted(os.listdir(asset_dir)):
             p = os.path.join(asset_dir, entry)
             if os.path.isdir(p) and _norm(entry) in RARITY:

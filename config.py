@@ -10,9 +10,9 @@ ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "
 
 # nyckel = mappnamn under assets/mellows/, namn, pris i kronor, färg
 RARITIES = [
-    ("vanlig",      "Vanlig",      10,   (150, 190, 150)),
-    ("ovanlig",     "Ovanlig",     40,   (110, 170, 225)),
-    ("sallsynt",    "Sällsynt",    150,  (160, 120, 215)),
-    ("episk",       "Episk",       500,  (230, 110, 175)),
-    ("legendarisk", "Legendarisk", 2000, (240, 185, 60)),
+    ("common",      "Common",         10,   (150, 190, 150)),
+    ("uncommon",    "Uncommon",      40,   (110, 170, 225)),
+    ("rare",        "Rare",         150,  (160, 120, 215)),
+    ("epic",        "Epic",            500,  (230, 110, 175)),
+    ("legendary",   "Legendary", 2000, (240, 185, 60)),
 ]

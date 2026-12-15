@@ -32,10 +32,10 @@ def main():
     assert len(ph) == 10 and all(m.placeholder for m in ph)
     img = pygame.Surface((200, 200)); img.fill((255, 255, 255))
     pygame.draw.circle(img, (200, 0, 0), (100, 100), 50)
-    d = os.path.join(tmp, "bilder", "episk"); os.makedirs(d)
+    d = os.path.join(tmp, "bilder", "epic"); os.makedirs(d)
     pygame.image.save(img, os.path.join(d, "rod_boll.png"))
     cat = mellows.load_catalog(os.path.join(tmp, "bilder"))
-    assert [(m.name, m.rarity) for m in cat] == [("Rod boll", "episk")], cat
+    assert [(m.name, m.rarity) for m in cat] == [("Rod boll", "epic")], cat
     assert cat[0].surface.get_width() <= 102 and cat[0].surface.get_at((0, 0)).a == 0
 
     # 2. riktiga katalogen + spelet
@@ -79,9 +79,10 @@ def main():
         g.draw()
 
     # 5b. gammal sparfil med gamla filnamn följer med
-    save.write({"money": 7, "owned": {"vanlig/ko.png": 2, "vanlig/hund.png": 1}, "shelf": [["vanlig/ko.png"]]})
+    save.write({"money": 7, "owned": {"vanlig/ko.png": 2, "vanlig/cow.png": 1, "sallsynt/purple_dog.png": 1}, "shelf": [["vanlig/ko.png"]]})
     g3 = Game(screen)
-    assert g3.owned == {"vanlig/cow.png": 2, "vanlig/black_dog.png": 1} and g3.shelf[0][0] == "vanlig/cow.png"
+    assert g3.owned == {"common/cow.png": 3, "rare/purple_dog.png": 1} and g3.shelf[0][0] == "common/cow.png"
+    assert {m.rarity for m in g3.catalog} >= {"common", "rare"}
     assert {m.name for m in g3.catalog} >= {"Cow", "Black dog", "Banana", "Bigfoot", "Frog", "Penguin", "Panda"}
     g.save()
 

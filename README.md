@@ -83,8 +83,8 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 | Common | 10 kr (säljs för 5) | 1 kr |
 | Uncommon | 40 kr (20) | 3 kr |
 | Rare | 150 kr (75) | 10 kr |
-| Epic | 500 kr (250) | 30 kr |
-| Legendary | 2 000 kr (1 000) | 20 kr |
+| Epic | 500 kr (250) | 20 kr |
+| Legendary | 2 000 kr (1 000) | 30 kr |
 
 ### Kontroller
 

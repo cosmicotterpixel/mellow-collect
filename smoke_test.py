@@ -13,7 +13,7 @@ import pygame  # noqa: E402
 
 import mellows  # noqa: E402
 import save  # noqa: E402
-from config import HEIGHT, INCOME_BASE, INCOME_PER_MELLOW, WIDTH  # noqa: E402
+from config import HEIGHT, INCOME_BASE, INCOME_INTERVAL, INCOME_PER_MELLOW, WIDTH  # noqa: E402
 from game import Game  # noqa: E402
 
 
@@ -41,8 +41,10 @@ def main():
     # 2. riktiga katalogen + spelet
     g = Game(screen)
     assert len(g.catalog) >= 1 and abs(g.money - 20) < 1e-6
-    g.update(10.0)
-    assert abs(g.money - (20 + 10 * INCOME_BASE)) < 1e-6          # pengar tickar in
+    g.update(INCOME_INTERVAL - 0.1)
+    assert abs(g.money - 20) < 1e-6                                   # inte än
+    g.update(0.2)
+    assert abs(g.money - (20 + INCOME_BASE)) < 1e-6                   # en utbetalning          # pengar tickar in
     g.draw()
 
     # 3. köp
@@ -110,8 +112,8 @@ def main():
     assert abs(gi.income() - (INCOME_BASE + 2 * INCOME_PER_MELLOW["common"] + INCOME_PER_MELLOW["rare"])) < 1e-9
     gi.owned = {}
     assert gi.income() == INCOME_BASE
-    gi.owned = {"common/cow.png": 1}; gi.money = 0; gi.update(10.0)
-    assert abs(gi.money - 10 * (INCOME_BASE + INCOME_PER_MELLOW["common"])) < 1e-6
+    gi.owned = {"common/cow.png": 1}; gi.money = 0; gi.update(3.5 * INCOME_INTERVAL)
+    assert abs(gi.money - 3 * (INCOME_BASE + INCOME_PER_MELLOW["common"])) < 1e-6
     gi.sell(gi.by_id["common/cow.png"])
     assert gi.income() == INCOME_BASE
 

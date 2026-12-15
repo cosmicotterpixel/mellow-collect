@@ -76,15 +76,15 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 | 5 | | | 200 | 8 000 kr |
 
   Nivåer och priser ställs in i `config.py` (`SHELF_LEVELS`, `INVENTORY_LEVELS`).
-- Pengar: varje Mellow du äger ger pengar varje sekund medan spelet är igång (inte när det är stängt), plus en liten grundinkomst på 0,5 kr/s. Ju sällsyntare Mellow, desto mer. Totalen visas uppe till höger. Säljer du en Mellow slutar den ge pengar.
+- Pengar: varje Mellow du äger ger pengar medan spelet är igång (inte när det är stängt). Pengarna betalas ut var tredje sekund (ändra `INCOME_INTERVAL` i `config.py`), plus en liten grundinkomst på 0,5 kr per utbetalning. Ju sällsyntare Mellow, desto mer. Totalen visas uppe till höger. Säljer du en Mellow slutar den ge pengar.
 
-| Sällsynthet (visas på engelska i spelet) | Pris (säljpris) | Ger per sekund |
+| Sällsynthet (visas på engelska i spelet) | Pris (säljpris) | Ger var 3:e sekund |
 |---|---|---|
-| Common | 10 kr (säljs för 5) | 1 kr/s |
-| Uncommon | 40 kr (20) | 3 kr/s |
-| Rare | 150 kr (75) | 10 kr/s |
-| Epic | 500 kr (250) | 30 kr/s |
-| Legendary | 2 000 kr (1 000) | 100 kr/s |
+| Common | 10 kr (säljs för 5) | 1 kr |
+| Uncommon | 40 kr (20) | 3 kr |
+| Rare | 150 kr (75) | 10 kr |
+| Epic | 500 kr (250) | 30 kr |
+| Legendary | 2 000 kr (1 000) | 100 kr |
 
 ### Kontroller
 

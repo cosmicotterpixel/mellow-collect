@@ -2,8 +2,9 @@
 import os
 
 WIDTH, HEIGHT = 1024, 720
-INCOME_BASE = 0.5             # kr/s i grundinkomst, så man inte fastnar utan Mellows och pengar
-# kr/s som varje ägd Mellow ger medan spelet är igång (hela samlingen räknas, även det som ligger i rutan)
+INCOME_INTERVAL = 3.0         # sekunder mellan utbetalningarna (beloppen nedan gäller per utbetalning)
+INCOME_BASE = 0.5             # kr per utbetalning i grundinkomst, så man inte fastnar utan Mellows och pengar
+# kr per utbetalning som varje ägd Mellow ger medan spelet är igång (hela samlingen räknas, även det som ligger i rutan)
 INCOME_PER_MELLOW = {"common": 1, "uncommon": 3, "rare": 10, "epic": 30, "legendary": 100}
 START_MONEY = 20
 SELL_FRACTION = 0.5           # man får så här stor del av köppriset när man säljer en Mellow

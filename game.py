@@ -3,7 +3,7 @@ import pygame
 
 import save
 from audio import Audio
-from config import (HEIGHT, INCOME_BASE, INVENTORY_LEVELS, SHELF_LEVELS, START_MONEY, WIDTH)
+from config import (HEIGHT, INCOME_BASE, INCOME_INTERVAL, INVENTORY_LEVELS, SHELF_LEVELS, START_MONEY, WIDTH)
 from mellows import RARITY, load_catalog, migrate_id
 
 BG = (253, 243, 236)
@@ -42,6 +42,7 @@ class Game:
         self.mouse = (0, 0)
         self.flash = ("", 0.0)
         self.save_timer = 0.0
+        self.pay_timer = 0.0
         self.clock_t = 0.0
         self.buttons = []                      # (rect, callback) för det som ritades senast
 
@@ -287,7 +288,10 @@ class Game:
 
     # ---------- uppdatering ----------
     def update(self, dt):
-        self.money += self.income() * dt            # dt i sekunder: samma fart på alla skärmar
+        self.pay_timer += dt                          # dt i sekunder: samma takt på alla skärmar
+        while self.pay_timer >= INCOME_INTERVAL:
+            self.pay_timer -= INCOME_INTERVAL
+            self.money += self.income()
         self.clock_t += dt
         t, left = self.flash
         self.flash = (t, max(0.0, left - dt))
@@ -361,7 +365,7 @@ class Game:
         pygame.draw.circle(s, (240, 185, 60), (WIDTH - 250, 28), 14)
         pygame.draw.circle(s, (255, 215, 110), (WIDTH - 250, 28), 9)
         self.text(kr(self.money), self.f_big, INK, (WIDTH - 226, 14))
-        inc = f"+{self.income():.1f} kr/s".replace(".0 ", " ")
+        inc = f"+{self.income():.1f} kr / {INCOME_INTERVAL:g} s".replace(".0 ", " ")
         full = self.total_owned() >= self.capacity()
         self.text(f"{inc}   {self.total_owned()}/{self.capacity()} Mellows", self.f_small,
                   (200, 90, 90) if full else SOFT, (WIDTH - 226, 46))
@@ -390,7 +394,7 @@ class Game:
             sp = m.sprite(120)
             s.blit(sp, sp.get_rect(center=(rect.centerx, rect.y + 76)))
             self.text(m.name, self.f, INK, (rect.centerx, rect.y + 150), center=True)
-            self.text(f'{RARITY[m.rarity]["name"]}  +{m.income} kr/s', self.f_small, m.color, (rect.centerx, rect.y + 170), center=True)
+            self.text(f'{RARITY[m.rarity]["name"]}  +{m.income} kr / {INCOME_INTERVAL:g} s', self.f_small, m.color, (rect.centerx, rect.y + 170), center=True)
             n = self.owned.get(m.id, 0)
             self.text(f"Har: {n}" if n else "Ny!", self.f_small, SOFT, (rect.centerx, rect.y + 188), center=True)
             ok = self.money >= m.price and self.total_owned() < self.capacity()
@@ -524,7 +528,7 @@ class Game:
         s.blit(sp, sp.get_rect(center=(box.x + 100, box.y + 120)))
         self.text(f"Sälja {m.name}?", self.f_big, INK, (box.x + 190, box.y + 40))
         self.text(f"Du får {kr(m.sell_price)}.", self.f, INK, (box.x + 190, box.y + 90))
-        self.text(f"Inkomsten minskar med {m.income} kr/s.", self.f_small, SOFT, (box.x + 190, box.y + 122))
+        self.text(f"Inkomsten minskar med {m.income} kr / {INCOME_INTERVAL:g} s.", self.f_small, SOFT, (box.x + 190, box.y + 122))
         if self.owned.get(m.id, 0) <= self.placed(m.id):
             self.text("Den försvinner från hyllan.", self.f_small, SOFT, (box.x + 190, box.y + 146))
         self.button(pygame.Rect(box.x + 40, box.bottom - 80, 230, 52), "Ja, sälj!", lambda: self.answer_sell(True),

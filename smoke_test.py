@@ -117,16 +117,31 @@ def main():
     yes = [r for r, cb in gs.buttons][0]
     ev(gs, pygame.MOUSEBUTTONDOWN, yes.center)
     assert m.id not in gs.owned and gs.shelf[1][3] is None and gs.money == m.sell_price == 5
-    # 5d. inkomst: grundinkomst + per Mellow efter sällsynhet; såld Mellow slutar ge pengar
+    # 5d. inkomst: grundinkomst + bara Mellows på hyllan ger pengar; såld/nedtagen slutar ge
     gi = Game(screen)
     gi.owned = {"common/cow.png": 2, "rare/purple_dog.png": 1}
-    assert abs(gi.income() - (INCOME_BASE + 2 * INCOME_PER_MELLOW["common"] + INCOME_PER_MELLOW["rare"])) < 1e-9
-    gi.owned = {}
-    assert gi.income() == INCOME_BASE
-    gi.owned = {"common/cow.png": 1}; gi.money = 0; gi.update(3.5 * INCOME_INTERVAL)
+    assert gi.income() == INCOME_BASE                                      # äger men inget på hyllan
+    gi.shelf[0][0] = "common/cow.png"; gi.shelf[0][1] = "rare/purple_dog.png"
+    assert abs(gi.income() - (INCOME_BASE + INCOME_PER_MELLOW["common"] + INCOME_PER_MELLOW["rare"])) < 1e-9
+    gi.owned = {"common/cow.png": 1}; gi.shelf = [[None] * 7 for _ in range(4)]
+    gi.money = 0; gi.update(3.5 * INCOME_INTERVAL)
+    assert abs(gi.money - 3 * INCOME_BASE) < 1e-6                          # liggande i rutan ger inget
+    gi.shelf[0][0] = "common/cow.png"; gi.money = 0; gi.pay_timer = 0; gi.update(3.5 * INCOME_INTERVAL)
     assert abs(gi.money - 3 * (INCOME_BASE + INCOME_PER_MELLOW["common"])) < 1e-6
+    gi.floats = []; gi.pay_timer = 0; gi.update(INCOME_INTERVAL + 0.01)
+    assert [f["text"] for f in gi.floats] == ["+1"] and (gi.floats[0]["r"], gi.floats[0]["c"]) == (0, 0)   # flytande siffra från Mellown på hyllan
+    gi.tab = 1; gi.draw(); gi.update(0.7); gi.draw(); gi.update(2.0)
+    assert gi.floats == []                                                 # tonat bort
     gi.sell(gi.by_id["common/cow.png"])
-    assert gi.income() == INCOME_BASE
+    assert gi.income() == INCOME_BASE and gi.shelf[0][0] is None
+    gi.owned = {"common/cow.png": 2}; gi.shelf[0][0] = "common/cow.png"
+    gi.sell(gi.by_id["common/cow.png"])                                    # säljer exemplaret i rutan, hyllan behålls
+    assert gi.income() == INCOME_BASE + INCOME_PER_MELLOW["common"]
+    gi.shelf[0][0] = None
+    assert gi.income() == INCOME_BASE                                      # nedtagen från hyllan = ingen inkomst
+    sec = [m for m in Game(screen).catalog if m.secret][0]
+    gi.owned = {sec.id: 1}; gi.shelf[0][0] = sec.id
+    assert gi.income() == INCOME_BASE + sec.income
 
     # 5e. uppgraderingar + inventorygräns + gammal sparfil med många Mellows
     import config

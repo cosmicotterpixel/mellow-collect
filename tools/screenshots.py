@@ -42,6 +42,12 @@ g.draw()
 pygame.image.save(screen, os.path.join(out, "uppgradera.png"))
 g.confirm = None
 g.tab = 1
+g.pay_timer = 0
+g.update(3.01)
+g.update(0.5)
+g.draw()
+pygame.image.save(screen, os.path.join(out, "hylla_pengar.png"))
+g.floats = []
 g.draw()
 g.celebrations = [{"ms": [m for m in g.catalog if m.secret], "ungiven": [], "t": 1.4}]
 g._start_confetti()

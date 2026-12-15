@@ -20,6 +20,7 @@ GREY = (200, 195, 205)
 TABS = ["Shop", "Shelf", "Collection", "Upgrades"]
 MAX_ROWS = max(r for r, _, _ in SHELF_LEVELS)
 MAX_COLS = max(c for _, c, _ in SHELF_LEVELS)
+FLOAT_TIME = 1.6                  # sekunder som en flytande siffra syns
 TOP = 70
 
 
@@ -61,6 +62,7 @@ class Game:
         self.flash = ("", 0.0)
         self.save_timer = 0.0
         self.pay_timer = 0.0
+        self.floats = []                       # flytande "+N" från Mellows på hyllan: {"r", "c", "text", "t"}
 
         data = save.load()
         self.money = float(data.get("money", START_MONEY))
@@ -208,8 +210,8 @@ class Game:
             self.say(f"You need {coins(m.price - self.money)} more for {m.name}")
 
     def income(self):
-        """Kronor per sekund: grundinkomst + vad varje ägd Mellow ger."""
-        return INCOME_BASE + sum(n * self.by_id[k].income for k, n in self.owned.items() if k in self.by_id)
+        """Kronor per utbetalning: grundinkomst + vad varje Mellow som STÅR PÅ HYLLAN ger (övriga ger inget)."""
+        return INCOME_BASE + sum(self.by_id[mid].income for row in self.shelf for mid in row if mid in self.by_id)
 
     def sell(self, m):
         """Säljer ett exemplar; står det på hyllan försvinner det därifrån."""
@@ -403,10 +405,17 @@ class Game:
         if self.mode != "play":                # inga pengar tickar in på titelskärmen
             self.clock_t += dt
             return
+        for f in self.floats:
+            f["t"] += dt
+        self.floats = [f for f in self.floats if f["t"] < FLOAT_TIME]
         self.pay_timer += dt                          # dt i sekunder: samma takt på alla skärmar
         while self.pay_timer >= INCOME_INTERVAL:
             self.pay_timer -= INCOME_INTERVAL
             self.money += self.income()
+            for r, row in enumerate(self.shelf):          # siffror som stiger från varje Mellow som ger pengar
+                for c, mid in enumerate(row):
+                    if mid in self.by_id:
+                        self.floats.append({"r": r, "c": c, "text": f"+{self.by_id[mid].income}", "t": 0.0})
         self.clock_t += dt
         if self.celebrations:
             self.celebrations[0]["t"] += dt
@@ -607,6 +616,20 @@ class Game:
                     s.blit(sp, sp.get_rect(midbottom=(rect.centerx, plank_y + 2)))
                     if rect.collidepoint(self.mouse) and not self.drag:
                         tip = (m, self.mouse)
+        for f in self.floats:                          # flytande "+N" som stiger och tonar bort
+            if f["r"] >= self.rows() or f["c"] >= self.cols():
+                continue
+            rect = self.slot_rect(f["r"], f["c"])
+            k = f["t"] / FLOAT_TIME
+            alpha = int(255 * min(1.0, (1 - k) * 2.2))
+            y = rect.centery + 10 - 95 * (1 - (1 - k) ** 2)
+            img = self.f_big.render(f["text"], True, (255, 205, 80))
+            edge = self.f_big.render(f["text"], True, (110, 70, 20))
+            for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
+                edge.set_alpha(alpha)
+                s.blit(edge, edge.get_rect(center=(rect.centerx + dx, y + dy)))
+            img.set_alpha(alpha)
+            s.blit(img, img.get_rect(center=(rect.centerx, y)))
         tr = self.tray_rect()
         pygame.draw.rect(s, PANEL, tr, border_radius=14)
         pygame.draw.rect(s, (230, 210, 205), tr, 3, border_radius=14)
@@ -616,7 +639,7 @@ class Game:
                 if m.id == self.drag["id"]:
                     del items[i]
                     break
-        self.text("Your collection – drag Mellows onto the shelf (right-click takes one down)", self.f_small, SOFT, (tr.x + 14, tr.y + 8))
+        self.text("Drag Mellows onto the shelf – only Mellows on the shelf earn coins (right-click takes one down)", self.f_small, SOFT, (tr.x + 14, tr.y + 8))
         iw = 110
         total = len(items) * iw
         self.tray_scroll = min(self.tray_scroll, max(0, total - tr.w + 20))
@@ -707,9 +730,9 @@ class Game:
         s.blit(sp, sp.get_rect(center=(box.x + 100, box.y + 120)))
         self.text(f"Sell {m.name}?", self.f_big, INK, (box.x + 190, box.y + 40))
         self.text(f"You get {coins(m.sell_price)}.", self.f, INK, (box.x + 190, box.y + 90))
-        self.text(f"Income drops by {coins(m.income)} / {INCOME_INTERVAL:g} s.", self.f_small, SOFT, (box.x + 190, box.y + 122))
-        if self.owned.get(m.id, 0) <= self.placed(m.id):
-            self.text("It will leave the shelf.", self.f_small, SOFT, (box.x + 190, box.y + 146))
+        if self.owned.get(m.id, 0) <= self.placed(m.id):          # den som säljs står på hyllan
+            self.text(f"It will leave the shelf: income drops by {coins(m.income)} / {INCOME_INTERVAL:g} s.", self.f_small, SOFT,
+                      (box.x + 190, box.y + 122))
         self.button(pygame.Rect(box.x + 40, box.bottom - 80, 230, 52), "Yes, sell!", lambda: self.answer_sell(True),
                     True, (225, 140, 120))
         self.button(pygame.Rect(box.right - 270, box.bottom - 80, 230, 52), "No, keep it", lambda: self.answer_sell(False))

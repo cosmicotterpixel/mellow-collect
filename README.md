@@ -83,9 +83,9 @@ När spelet startar visas en titelskärm. Finns en sparfil kan man välja **Cont
 | 5 | | | 200 | 8 000 kr |
 
   Nivåer och priser ställs in i `config.py` (`SHELF_LEVELS`, `INVENTORY_LEVELS`).
-- Pengar: varje Mellow du äger ger pengar medan spelet är igång (inte när det är stängt). Pengarna betalas ut var tredje sekund (ändra `INCOME_INTERVAL` i `config.py`), plus en liten grundinkomst på 0,5 kr per utbetalning. Ju sällsyntare Mellow, desto mer. Totalen visas uppe till höger. Säljer du en Mellow slutar den ge pengar.
+- Pengar: bara Mellows som **står på hyllan** ger pengar (de som ligger i rutan under hyllan ger ingenting), medan spelet är igång (inte när det är stängt). Pengarna betalas ut var tredje sekund (ändra `INCOME_INTERVAL` i `config.py`), plus en liten grundinkomst på 0,5 kr per utbetalning. Ju sällsyntare Mellow, desto mer. Totalen visas uppe till höger, och på hyllan stiger en liten siffra (t.ex. "+3") upp från varje Mellow som ger pengar vid varje utbetalning. Tar du ner en Mellow från hyllan eller säljer den slutar den ge pengar. Sparfilen och eventuell offline-tid följer samma regel (inga pengar tickar in när spelet är stängt).
 
-| Sällsynthet (visas på engelska i spelet) | Pris (säljpris) | Ger var 3:e sekund |
+| Sällsynthet (visas på engelska i spelet) | Pris (säljpris) | Ger var 3:e sekund (på hyllan) |
 |---|---|---|
 | Common | 10 kr (säljs för 5) | 1 kr |
 | Uncommon | 40 kr (20) | 3 kr |

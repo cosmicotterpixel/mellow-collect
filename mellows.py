@@ -6,7 +6,7 @@ import os
 
 import pygame
 
-from config import ASSET_DIR, RARITIES
+from config import ASSET_DIR, INCOME_PER_MELLOW, RARITIES, SELL_FRACTION
 
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
 RARITY = {k: {"key": k, "name": n, "price": p, "color": c, "order": i} for i, (k, n, p, c) in enumerate(RARITIES)}
@@ -39,6 +39,14 @@ class Mellow:
     @property
     def price(self):
         return RARITY[self.rarity]["price"]
+
+    @property
+    def income(self):
+        return INCOME_PER_MELLOW.get(self.rarity, 0)
+
+    @property
+    def sell_price(self):
+        return max(1, round(self.price * SELL_FRACTION))
 
     @property
     def color(self):

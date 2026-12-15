@@ -19,6 +19,7 @@ pygame.init()
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 g = Game(screen)
 g.money = 137
+g.shelf_level = 1
 ids = [m.id for m in g.catalog]
 for i in ids[:6]:
     g.owned[i] = 1
@@ -31,4 +32,12 @@ for name, tab in (("butik", 0), ("hylla", 1), ("samling", 2)):
     g.mouse = (WIDTH // 2, 300)
     g.draw()
     pygame.image.save(screen, os.path.join(out, name + ".png"))
+g.tab = 2
+g.confirm = g.by_id[ids[1]]
+g.draw()
+pygame.image.save(screen, os.path.join(out, "salj.png"))
+g.confirm = None
+g.tab = 3
+g.draw()
+pygame.image.save(screen, os.path.join(out, "uppgradera.png"))
 print("Sparade skärmdumpar i", out)

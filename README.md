@@ -62,16 +62,29 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 - **Butik**: alla Mellows finns att köpa. Priset beror på sällsynheten. Man kan köpa flera av samma.
 - **Hylla**: dra en Mellow från rutan längst ner upp på hyllan. Dra mellan platserna för att flytta eller byta plats.
   Högerklick på en Mellow (eller släpp den utanför hyllan) lägger tillbaka den i samlingen.
-- **Samling**: visar vilka Mellows du har (och mörka skuggor för dem du saknar).
-- Pengar: +1 kr per sekund medan spelet är igång (inte när det är stängt).
+- **Samling**: visar vilka Mellows du har (och mörka skuggor för dem du saknar). Under varje Mellow du äger finns en **Sälj**-knapp: du får frågan "Sälja …?" och måste svara *Ja, sälj!* (eller *Nej, behåll*, eller `Esc`). Ett exemplar säljs åt gången, och står den på hyllan försvinner den därifrån. Man får halva köppriset (ändra `SELL_FRACTION` i `config.py`).
+- **Uppgradera**: köp en större hylla (fler platser) och ett större inventory (hur många Mellows du kan äga) med spelpengar.
+  Du börjar med en hylla på 8 platser och plats för 12 Mellows. När inventory är fullt går det inte att köpa fler.
+  Har du fler än gränsen (t.ex. i en äldre sparfil) försvinner inget – du kan bara inte köpa fler förrän du uppgraderat eller sålt.
 
-| Sällsynthet (visas på engelska i spelet) | Pris |
-|---|---|
-| Common | 10 kr |
-| Uncommon | 40 kr |
-| Rare | 150 kr |
-| Epic | 500 kr |
-| Legendary | 2 000 kr |
+| Nivå | Hylla | Pris | Inventory | Pris |
+|---|---|---|---|---|
+| 1 | 8 platser (2 x 4) | start | 12 Mellows | start |
+| 2 | 12 platser (2 x 6) | 200 kr | 25 | 100 kr |
+| 3 | 18 platser (3 x 6) | 800 kr | 50 | 500 kr |
+| 4 | 28 platser (4 x 7) | 3 000 kr | 100 | 2 000 kr |
+| 5 | | | 200 | 8 000 kr |
+
+  Nivåer och priser ställs in i `config.py` (`SHELF_LEVELS`, `INVENTORY_LEVELS`).
+- Pengar: varje Mellow du äger ger pengar varje sekund medan spelet är igång (inte när det är stängt), plus en liten grundinkomst på 0,5 kr/s. Ju sällsyntare Mellow, desto mer. Totalen visas uppe till höger. Säljer du en Mellow slutar den ge pengar.
+
+| Sällsynthet (visas på engelska i spelet) | Pris (säljpris) | Ger per sekund |
+|---|---|---|
+| Common | 10 kr (säljs för 5) | 1 kr/s |
+| Uncommon | 40 kr (20) | 3 kr/s |
+| Rare | 150 kr (75) | 10 kr/s |
+| Epic | 500 kr (250) | 30 kr/s |
+| Legendary | 2 000 kr (1 000) | 100 kr/s |
 
 ### Kontroller
 
@@ -80,7 +93,7 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 | Vänsterklick | Klicka på flikar och Köp-knappar, dra Mellows |
 | Högerklick (hyllan) | Ta ner en Mellow från hyllan |
 | Mushjul | Rulla i butiken, samlingen och rutan under hyllan |
-| `1` `2` `3` | Byt flik (Butik, Hylla, Samling) |
+| `1` `2` `3` `4` | Byt flik (Butik, Hylla, Samling, Uppgradera) |
 | `M` | Ljud av/på |
 | `F11` | Helskärm |
 
@@ -104,7 +117,7 @@ Mappnamnen matchar lapparna Juni skriver (COMMON, UNCOMMON, RARE, EPIC, LEGENDAR
    Byter du namn eller flyttar till en annan mapp räknas det som en ny Mellow.
 
 Så länge det inte finns några bilder alls visas tydligt märkta *PLATSHÅLLARE*.
-Inställningar (priser, pengar per sekund, hyllans storlek) finns i `config.py`.
+Inställningar (priser, inkomst per sällsynthet, säljpris, hyllans storlek) finns i `config.py`.
 
 > Handskriven sällsynhetslapp i bilden? `python tools/clean_tag.py in.png ut.png` (kräver `pip install pillow numpy scipy`)
 > tar bort lappen nere till vänster. Det är bara ett hjälpverktyg, spelet behöver det inte.

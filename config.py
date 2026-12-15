@@ -2,9 +2,16 @@
 import os
 
 WIDTH, HEIGHT = 1024, 720
-INCOME_PER_SEC = 1.0          # kronor per sekund medan spelet är igång
+INCOME_BASE = 0.5             # kr/s i grundinkomst, så man inte fastnar utan Mellows och pengar
+# kr/s som varje ägd Mellow ger medan spelet är igång (hela samlingen räknas, även det som ligger i rutan)
+INCOME_PER_MELLOW = {"common": 1, "uncommon": 3, "rare": 10, "epic": 30, "legendary": 100}
 START_MONEY = 20
-SHELF_ROWS, SHELF_COLS = 3, 6
+SELL_FRACTION = 0.5           # man får så här stor del av köppriset när man säljer en Mellow
+
+# Hyllan: (hyllplan, platser per plan, pris i kr). Nivå 0 är gratis (start).
+SHELF_LEVELS = [(2, 4, 0), (2, 6, 200), (3, 6, 800), (4, 7, 3000)]
+# Inventory: (max antal Mellows man kan äga, pris i kr). Nivå 0 är gratis (start).
+INVENTORY_LEVELS = [(12, 0), (25, 100), (50, 500), (100, 2000), (200, 8000)]
 
 ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "mellows")
 

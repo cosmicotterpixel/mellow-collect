@@ -13,7 +13,7 @@ import pygame  # noqa: E402
 
 import mellows  # noqa: E402
 import save  # noqa: E402
-from config import HEIGHT, INCOME_PER_SEC, WIDTH  # noqa: E402
+from config import HEIGHT, INCOME_BASE, INCOME_PER_MELLOW, WIDTH  # noqa: E402
 from game import Game  # noqa: E402
 
 
@@ -42,7 +42,7 @@ def main():
     g = Game(screen)
     assert len(g.catalog) >= 1 and abs(g.money - 20) < 1e-6
     g.update(10.0)
-    assert abs(g.money - (20 + 10 * INCOME_PER_SEC)) < 1e-6          # pengar tickar in
+    assert abs(g.money - (20 + 10 * INCOME_BASE)) < 1e-6          # pengar tickar in
     g.draw()
 
     # 3. köp
@@ -55,6 +55,7 @@ def main():
     assert g.owned[m.id] == 1                                         # för lite pengar
 
     # 4. hyllan: dra från samlingen, byt plats, ta ner
+    g.shelf_level = 2
     g.tab = 1
     g.draw()
     rect, mid = g.tray_hits[0]
@@ -85,6 +86,59 @@ def main():
     assert {m.rarity for m in g3.catalog} >= {"common", "rare"}
     assert {m.name for m in g3.catalog} >= {"Cow", "Black dog", "Banana", "Bigfoot", "Frog", "Penguin", "Panda"}
     g.save()
+
+    # 5c. sälja: bekräftelse, pengar, hyllan töms på den sålda
+    gs = Game(screen)
+    gs = Game(screen)
+    m = gs.by_id["common/cow.png"]
+    gs.owned = {m.id: 1}; gs.shelf = [[None] * 6 for _ in range(3)]; gs.shelf[1][3] = m.id; gs.money = 0
+    gs.tab = 2; gs.draw()
+    sell_btn = [r for r, cb in gs.buttons if cb][0]
+    ev(gs, pygame.MOUSEBUTTONDOWN, sell_btn.center)
+    assert gs.confirm is m and gs.owned[m.id] == 1                    # inget sålt än
+    gs.draw()
+    no = [r for r, cb in gs.buttons][1]
+    ev(gs, pygame.MOUSEBUTTONDOWN, no.center)
+    assert gs.confirm is None and gs.owned[m.id] == 1 and gs.money == 0
+    gs.draw(); ev(gs, pygame.MOUSEBUTTONDOWN, sell_btn.center); gs.draw()
+    yes = [r for r, cb in gs.buttons][0]
+    ev(gs, pygame.MOUSEBUTTONDOWN, yes.center)
+    assert m.id not in gs.owned and gs.shelf[1][3] is None and gs.money == m.sell_price == 5
+    # 5d. inkomst: grundinkomst + per Mellow efter sällsynhet; såld Mellow slutar ge pengar
+    gi = Game(screen)
+    gi.owned = {"common/cow.png": 2, "rare/purple_dog.png": 1}
+    assert abs(gi.income() - (INCOME_BASE + 2 * INCOME_PER_MELLOW["common"] + INCOME_PER_MELLOW["rare"])) < 1e-9
+    gi.owned = {}
+    assert gi.income() == INCOME_BASE
+    gi.owned = {"common/cow.png": 1}; gi.money = 0; gi.update(10.0)
+    assert abs(gi.money - 10 * (INCOME_BASE + INCOME_PER_MELLOW["common"])) < 1e-6
+    gi.sell(gi.by_id["common/cow.png"])
+    assert gi.income() == INCOME_BASE
+
+    # 5e. uppgraderingar + inventorygräns + gammal sparfil med många Mellows
+    import config
+    save.write({})
+    gu = Game(screen)
+    assert gu.rows() * gu.cols() == 8 and gu.capacity() == 12
+    gu.owned = {"common/cow.png": 12}; gu.money = 1e6
+    gu.buy(gu.by_id["common/cow.png"])
+    assert gu.owned["common/cow.png"] == 12                              # fullt
+    gu.upgrade("inv"); gu.upgrade("shelf")
+    assert gu.capacity() == 25 and gu.cols() == 6
+    gu.buy(gu.by_id["common/cow.png"])
+    assert gu.owned["common/cow.png"] == 13
+    for _ in range(10):
+        gu.upgrade("inv"); gu.upgrade("shelf")                           # tar slut vid sista nivån
+    assert gu.inv_level == len(config.INVENTORY_LEVELS) - 1 and gu.shelf_level == len(config.SHELF_LEVELS) - 1
+    gu.tab = 3; gu.draw(); gu.save()
+    gv = Game(screen)
+    assert gv.inv_level == gu.inv_level and gv.shelf_level == gu.shelf_level
+    save.write({"money": 1, "owned": {"vanlig/ko.png": 40}, "shelf": [[None] * 6, [None] * 6, [None] * 5 + ["vanlig/ko.png"]]})
+    go = Game(screen)                                                   # gammal 3x6-hylla, 40 > gräns 12
+    assert go.owned["common/cow.png"] == 40 and go.shelf[2][5] == "common/cow.png"
+    assert go.rows() >= 3 and go.cols() >= 6
+    go.tab = 1; go.draw(); go.tab = 0; go.draw()
+    save.write({})
 
     # 6. sparning
     g.save()

@@ -4,7 +4,7 @@ import pygame
 import save
 from audio import Audio
 from config import (HEIGHT, INCOME_PER_SEC, SHELF_COLS, SHELF_ROWS, START_MONEY, WIDTH)
-from mellows import RARITY, load_catalog
+from mellows import RARITY, RENAMED, load_catalog
 
 BG = (253, 243, 236)
 INK = (70, 55, 90)
@@ -44,11 +44,15 @@ class Game:
 
         data = save.load()
         self.money = float(data.get("money", START_MONEY))
-        self.owned = {k: int(v) for k, v in data.get("owned", {}).items() if isinstance(v, int) and v > 0}
+        self.owned = {}
+        for k, v in data.get("owned", {}).items():
+            if isinstance(v, int) and v > 0:
+                k = RENAMED.get(k, k)
+                self.owned[k] = self.owned.get(k, 0) + v
         self.shelf = [[None] * SHELF_COLS for _ in range(SHELF_ROWS)]
         for r, row in enumerate(data.get("shelf", [])[:SHELF_ROWS]):
             for c, mid in enumerate(row[:SHELF_COLS]):
-                self.shelf[r][c] = mid if isinstance(mid, str) else None
+                self.shelf[r][c] = RENAMED.get(mid, mid) if isinstance(mid, str) else None
         self._fix_shelf()
 
     # ---------- data ----------

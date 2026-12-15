@@ -10,6 +10,12 @@ from config import ASSET_DIR, RARITIES
 
 EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
 RARITY = {k: {"key": k, "name": n, "price": p, "color": c, "order": i} for i, (k, n, p, c) in enumerate(RARITIES)}
+# gamla id:n (mapp/filnamn) -> nya, så att gamla sparfiler följer med när en bild döps om
+RENAMED = {
+    "vanlig/ko.png": "vanlig/cow.png", "vanlig/groda.png": "vanlig/frog.png",
+    "vanlig/pingvin.png": "vanlig/penguin.png", "vanlig/lurvis.png": "vanlig/bigfoot.png",
+    "vanlig/hund.png": "vanlig/black_dog.png", "vanlig/smajlis.png": "vanlig/banana.png",
+}
 BASE = 384          # största sida när bilden normaliseras
 
 

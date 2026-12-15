@@ -65,10 +65,10 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
    assets/mellows/episk/         500 kr
    assets/mellows/legendarisk/   2000 kr
    ```
-2. Filnamnet blir namnet i spelet: `stor_panda.png` → "Stor panda".
+2. Filnamnet blir namnet i spelet: `black_dog.png` → "Black dog" (understreck blir mellanslag).
 3. Starta om spelet. Klart! Bilden skalas automatiskt. Om bilden har vit eller enfärgad bakgrund tas den bort
    (bäst blir det om bilden redan har genomskinlig bakgrund, PNG).
-4. Behåll filnamnet om du byter bild – sparfilen känner igen Mellows på mapp + filnamn.
+4. Behåll filnamnet om du byter bild – sparfilen känner igen Mellows på mapp + filnamn. Döper du om en fil, lägg in gammalt → nytt i `RENAMED` i `mellows.py` så att sparade Mellows följer med.
    Byter du namn eller flyttar till en annan mapp räknas det som en ny Mellow.
 
 Så länge det inte finns några bilder alls visas tydligt märkta *PLATSHÅLLARE*.

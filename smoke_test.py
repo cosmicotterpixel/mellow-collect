@@ -78,6 +78,13 @@ def main():
         g.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=-1, x=0))
         g.draw()
 
+    # 5b. gammal sparfil med gamla filnamn följer med
+    save.write({"money": 7, "owned": {"vanlig/ko.png": 2, "vanlig/hund.png": 1}, "shelf": [["vanlig/ko.png"]]})
+    g3 = Game(screen)
+    assert g3.owned == {"vanlig/cow.png": 2, "vanlig/black_dog.png": 1} and g3.shelf[0][0] == "vanlig/cow.png"
+    assert {m.name for m in g3.catalog} >= {"Cow", "Black dog", "Banana", "Bigfoot", "Frog", "Penguin", "Panda"}
+    g.save()
+
     # 6. sparning
     g.save()
     g2 = Game(screen)

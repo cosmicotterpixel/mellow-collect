@@ -30,7 +30,7 @@ def main():
     except pygame.error:
         screen = pygame.display.set_mode((WIDTH, HEIGHT), flags)
     pygame.display.set_caption("Mellow Collect")
-    game = Game(screen)
+    game = Game(screen, title=True)
     clock = pygame.time.Clock()
     focus.bring_to_front()
     frames = 0

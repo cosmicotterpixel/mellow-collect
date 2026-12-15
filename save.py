@@ -30,3 +30,14 @@ def write(data):
         return True
     except OSError:
         return False
+
+
+def exists():
+    return os.path.isfile(save_path())
+
+
+def delete():
+    try:
+        os.remove(save_path())
+    except OSError:
+        pass

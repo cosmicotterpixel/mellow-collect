@@ -32,7 +32,7 @@ def coins(n):
 
 
 class Game:
-    def __init__(self, screen, catalog=None):
+    def __init__(self, screen, catalog=None, title=False):
         self.screen = screen
         self.running = True
         self.audio = Audio()
@@ -41,19 +41,26 @@ class Game:
         self.f_big = pygame.font.Font(None, 44)
         self.f = pygame.font.Font(None, 28)
         self.f_small = pygame.font.Font(None, 22)
+        self.f_title = pygame.font.Font(None, 110)
+        self.mode = "title" if title else "play"     # "title" | "reset" (bekräftelsen) | "play"
+        self.has_save = save.exists()
+        self.mouse = (0, 0)
+        self.clock_t = 0.0
+        self.buttons = []                      # (rect, callback) för det som ritades senast
+        self._load_state()
+
+    def _load_state(self):
+        """Läser sparfilen (eller startar från början om den saknas)."""
         self.tab = 0
         self.scroll = [0.0, 0.0, 0.0, 0.0]          # butik, (hylla-fack), samling
         self.tray_scroll = 0.0
-        self.celebrations = []                 # väntande upplåsningar: {"m", "t"}
+        self.celebrations = []                 # väntande upplåsningar: {"ms", "ungiven", "t"}
         self.confetti = []
         self.confirm = None                    # Mellow som man håller på att sälja
         self.drag = None                       # {"id", "from": ("tray",) | ("slot", r, c)}
-        self.mouse = (0, 0)
         self.flash = ("", 0.0)
         self.save_timer = 0.0
         self.pay_timer = 0.0
-        self.clock_t = 0.0
-        self.buttons = []                      # (rect, callback) för det som ritades senast
 
         data = save.load()
         self.money = float(data.get("money", START_MONEY))
@@ -177,6 +184,8 @@ class Game:
         return sum(row.count(mid) for row in self.shelf)
 
     def save(self):
+        if self.mode != "play":                # titelskärmen får aldrig skriva över eller skapa en sparfil
+            return
         save.write({"money": self.money, "owned": self.owned, "shelf": self.shelf,
                     "shelf_level": self.shelf_level, "inv_level": self.inv_level,
                     "unlocked": sorted(self.unlocked), "shelf_claimed": self.shelf_claimed})
@@ -257,9 +266,47 @@ class Game:
                     return r, c
         return None
 
+    # ---------- titelskärm ----------
+    def start_playing(self):
+        self.mode = "play"
+        self.audio.play("click")
+
+    def ask_reset(self):
+        self.mode = "reset"
+        self.audio.play("click")
+
+    def reset_game(self):
+        """Raderar sparfilen och börjar om från början (pengar, samling, hylla, upplåsningar, uppgraderingar)."""
+        save.delete()
+        self.has_save = False
+        self._load_state()
+        self.mode = "play"
+        self.audio.play("unlock")
+        self.save()
+        self.has_save = True
+
+    def handle_title_event(self, e):
+        if e.type == pygame.QUIT:
+            self.running = False
+        elif e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
+            if self.mode == "reset":
+                self.mode = "title"                 # som "I want to play some more"
+            else:
+                self.running = False
+        elif e.type == pygame.MOUSEMOTION:
+            self.mouse = e.pos
+        elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
+            self.mouse = e.pos
+            for rect, cb in self.buttons:
+                if rect.collidepoint(e.pos):
+                    cb()
+                    break
+
     # ---------- indata ----------
     def handle_event(self, e):
-        if e.type == pygame.QUIT:
+        if self.mode != "play":
+            self.handle_title_event(e)
+        elif e.type == pygame.QUIT:
             self.running = False
         elif self.celebrations and e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
             self.dismiss_celebration()
@@ -353,6 +400,9 @@ class Game:
 
     # ---------- uppdatering ----------
     def update(self, dt):
+        if self.mode != "play":                # inga pengar tickar in på titelskärmen
+            self.clock_t += dt
+            return
         self.pay_timer += dt                          # dt i sekunder: samma takt på alla skärmar
         while self.pay_timer >= INCOME_INTERVAL:
             self.pay_timer -= INCOME_INTERVAL
@@ -401,7 +451,48 @@ class Game:
         if cb:
             self.buttons.append((rect, cb))
 
+    def draw_title(self):
+        s = self.screen
+        s.fill(BG)
+        t = self.clock_t
+        pretty = [m for m in self.catalog if not m.secret][:7]
+        for i, m in enumerate(pretty):             # Mellows som guppar i bakgrunden
+            x = 90 + i * (WIDTH - 180) / max(1, len(pretty) - 1)
+            y = 120 + 12 * math.sin(t * 2 + i) + (i % 2) * 50
+            sp = m.sprite(110)
+            s.blit(sp, sp.get_rect(center=(x, y)))
+        title = self.f_title.render("Mellow Collect", True, (225, 110, 160))
+        shadow = self.f_title.render("Mellow Collect", True, (240, 200, 215))
+        bob = 6 * math.sin(t * 2)
+        s.blit(shadow, shadow.get_rect(center=(WIDTH // 2 + 4, 292 + bob + 4)))
+        s.blit(title, title.get_rect(center=(WIDTH // 2, 292 + bob)))
+        self.text("collect them all!", self.f, SOFT, (WIDTH // 2, 352), center=True)
+        self.buttons = []
+        if self.has_save:
+            self.button(pygame.Rect(WIDTH // 2 - 160, 410, 320, 64), "Continue", self.start_playing)
+            self.button(pygame.Rect(WIDTH // 2 - 160, 494, 320, 56), "New game", self.ask_reset, True, (225, 140, 120))
+        else:
+            self.button(pygame.Rect(WIDTH // 2 - 160, 430, 320, 70), "Play", self.start_playing)
+        self.text("Esc: quit", self.f_small, SOFT, (WIDTH // 2, HEIGHT - 30), center=True)
+        if self.mode == "reset":
+            veil = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            veil.fill((60, 40, 80, 170))
+            s.blit(veil, (0, 0))
+            self.buttons = []
+            box = pygame.Rect(0, 0, 780, 300)
+            box.center = (WIDTH // 2, HEIGHT // 2)
+            pygame.draw.rect(s, PANEL, box, border_radius=20)
+            pygame.draw.rect(s, (225, 140, 120), box, 5, border_radius=20)
+            self.text("Do you really want to reset the game?", self.f_big, INK, (box.centerx, box.y + 80), center=True)
+            self.text("All your Mellows, coins and upgrades will be gone.", self.f_small, SOFT, (box.centerx, box.y + 130), center=True)
+            self.button(pygame.Rect(box.x + 40, box.bottom - 90, 300, 56), "Yes!!!!!!!!", self.reset_game, True, (225, 110, 100))
+            self.button(pygame.Rect(box.right - 380, box.bottom - 90, 340, 56), "I want to play some more",
+                        lambda: setattr(self, "mode", "title"))
+
     def draw(self):
+        if self.mode != "play":
+            self.draw_title()
+            return
         s = self.screen
         self.buttons = []
         self.tray_hits = []

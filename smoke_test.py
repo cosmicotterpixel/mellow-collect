@@ -212,6 +212,37 @@ def main():
     assert [m.id for m in gn.celebrations[0]["ms"]] == ["secret/ny.png"]
     save.write({})
 
+    # 5i. titelskärm: Continue/New game, reset med bekräftelse, Esc
+    save.write({"money": 99, "owned": {"common/cow.png": 3}, "shelf": [], "unlocked": ["secret/x.png"], "shelf_level": 2, "inv_level": 1})
+    gt = Game(screen, title=True)
+    assert gt.mode == "title" and gt.has_save
+    gt.update(5.0); gt.draw()
+    assert gt.money == 99 and len(gt.buttons) == 2                      # inga pengar tickar på titelskärmen
+    gt.save()                                                           # skriver inte medan man är på titeln
+    ev(gt, pygame.MOUSEBUTTONDOWN, gt.buttons[1][0].center)             # New game
+    assert gt.mode == "reset"; gt.draw()
+    labels = [r for r, cb in gt.buttons]
+    ev(gt, pygame.MOUSEBUTTONDOWN, labels[1].center)                    # I want to play some more
+    assert gt.mode == "title" and save.exists() and save.load()["money"] == 99
+    gt.draw(); ev(gt, pygame.MOUSEBUTTONDOWN, gt.buttons[1][0].center); gt.draw()
+    gt.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert gt.mode == "title" and gt.running and save.load()["money"] == 99    # Esc i bekräftelsen = tillbaka
+    gt.draw(); ev(gt, pygame.MOUSEBUTTONDOWN, gt.buttons[1][0].center); gt.draw()
+    ev(gt, pygame.MOUSEBUTTONDOWN, gt.buttons[0][0].center)             # Yes!!!!!!!!
+    assert gt.mode == "play" and gt.money == config.START_MONEY and gt.owned == {} and gt.unlocked == set()
+    assert gt.shelf_level == 0 and gt.inv_level == 0 and save.load()["money"] == config.START_MONEY
+    gt = Game(screen, title=True); gt.draw()
+    assert gt.has_save
+    gt.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert not gt.running                                                # Esc på titeln stänger spelet
+    save.delete()
+    gn2 = Game(screen, title=True); gn2.draw()
+    assert not gn2.has_save and len(gn2.buttons) == 1
+    gn2.save(); assert not save.exists()                                # titeln skapar ingen sparfil
+    ev(gn2, pygame.MOUSEBUTTONDOWN, gn2.buttons[0][0].center)
+    assert gn2.mode == "play"
+    save.write({})
+
     # 6. sparning
     g.save()
     g2 = Game(screen)

@@ -47,4 +47,13 @@ g.celebrations = [{"ms": [m for m in g.catalog if m.secret], "ungiven": [], "t":
 g._start_confetti()
 g.draw()
 pygame.image.save(screen, os.path.join(out, "unlock.png"))
+g.save()
+gt = Game(screen, title=True)
+gt.clock_t = 0.6
+gt.mouse = (0, 0)
+gt.draw()
+pygame.image.save(screen, os.path.join(out, "title.png"))
+gt.mode = "reset"
+gt.draw()
+pygame.image.save(screen, os.path.join(out, "reset.png"))
 print("Sparade skärmdumpar i", out)

@@ -57,6 +57,13 @@ python main.py
 
 Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 
+## Titelskärm och börja om
+
+När spelet startar visas en titelskärm. Finns en sparfil kan man välja **Continue** eller **New game**; annars finns bara **Play**.
+**New game** frågar "Do you really want to reset the game?": **Yes!!!!!!!!** raderar sparfilen och börjar om från början
+(pengar, Mellows, hylla, uppgraderingar och upplåsningar), **I want to play some more** går tillbaka till titelskärmen utan att röra sparfilen.
+`Esc` på titelskärmen stänger spelet, och i bekräftelsen går `Esc` tillbaka.
+
 ## Så spelar man
 
 - **Butik (Shop)**: alla Mellows finns att köpa. Priset beror på sällsynheten. Man kan köpa flera av samma.

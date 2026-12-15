@@ -140,6 +140,16 @@ def main():
     go.tab = 1; go.draw(); go.tab = 0; go.draw()
     save.write({})
 
+    # 5f. Esc: stänger dialogen först, sedan spelet (och sparar)
+    ge = Game(screen)
+    ge.money = 4321
+    ge.confirm = ge.catalog[0]
+    ge.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert ge.confirm is None and ge.running
+    ge.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert not ge.running and abs(Game(screen).money - 4321) < 1e-6
+    save.write({})
+
     # 6. sparning
     g.save()
     g2 = Game(screen)

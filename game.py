@@ -203,7 +203,10 @@ class Game:
             if e.key == pygame.K_ESCAPE:
                 self.answer_sell(False)
         elif e.type == pygame.KEYDOWN:
-            if e.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
+            if e.key == pygame.K_ESCAPE:           # Esc stänger spelet (sparar först)
+                self.save()
+                self.running = False
+            elif e.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
                 self.tab = e.key - pygame.K_1
                 self.drag = None
             elif e.key == pygame.K_m:

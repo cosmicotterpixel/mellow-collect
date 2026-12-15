@@ -96,6 +96,7 @@ Vill du uppdatera spelet senare: `git pull` i mappen (sparfilen påverkas inte).
 | `1` `2` `3` `4` | Byt flik (Butik, Hylla, Samling, Uppgradera) |
 | `M` | Ljud av/på |
 | `F11` | Helskärm |
+| `Esc` | Stänger spelet (sparar först). Är en fråga öppen stänger Esc bara den. |
 
 ## Lägga till en ny Mellow-bild
 

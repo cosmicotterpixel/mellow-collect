@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+v/
+screenshots/
+.DS_Store
